@@ -13,18 +13,17 @@ describe('数据解决方案清单', () => {
     expect(directions.map((d) => d.key)).toEqual(['market-management', 'data-engineering'])
   })
 
-  it('四个方案：全部研发中', () => {
+  it('四个方案在架', () => {
     render(<App />)
 
-    expect(screen.getAllByText('研发中')).toHaveLength(4)
     expect(solutions).toHaveLength(4)
+    expect(screen.getAllByText(/data handbook|营销管理/).length).toBeGreaterThan(0)
   })
 
   it('麦肯锡方案属营销管理，六步实做方案', () => {
     render(<App />)
 
     const card = screen.getByText('获取麦肯锡官网的营销案例').closest('article') as HTMLElement
-    expect(card).toHaveTextContent('研发中')
     expect(card).toHaveTextContent('可达性探测')
     expect(solutions[0].direction).toBe('market-management')
     expect(solutions[0].steps).toHaveLength(6)

@@ -1,20 +1,11 @@
 import { solutions, directions, type Solution } from './solutions'
 import './App.css'
 
-function StatusBadge({ status }: { status: Solution['status'] }) {
-  return (
-    <span className={status === 'wip' ? 'badge online' : 'badge wip'}>
-      {status === 'wip' ? '研发中' : '待分解'}
-    </span>
-  )
-}
-
 function SolutionCard({ solution }: { solution: Solution }) {
   return (
     <article className="card">
       <div className="cardTop">
         <h3>{solution.name}</h3>
-        <StatusBadge status={solution.status} />
       </div>
       <p className="summary">{solution.summary}</p>
       <ol className="steps">
