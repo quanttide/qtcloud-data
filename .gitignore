@@ -12,3 +12,7 @@ target/
 .DS_Store
 # 运行时数据目录（测试/手动运行产物，不提交）
 .quanttide/
+
+# Node
+node_modules/
+dist/
