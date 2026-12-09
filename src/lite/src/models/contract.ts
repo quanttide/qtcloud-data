@@ -33,7 +33,7 @@ export interface Contract {
 export const contracts: Contract[] = [
   {
     name: 'mckinsey-marketing-case',
-    recipe: 'market-management',
+    recipe: 'mckinsey-marketing-cases',
     description: '一条营销案例的元数据：从官网列表取条目，进详情补主题与发布日期，不复制正文。',
     input: [
       {

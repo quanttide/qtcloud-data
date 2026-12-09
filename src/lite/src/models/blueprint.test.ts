@@ -13,7 +13,7 @@ const contractNames = contracts.map((contract) => contract.name)
 
 describe('蓝图模型', () => {
   it('麦肯锡一份蓝图，四步', () => {
-    expect(blueprintsOf('market-management')).toHaveLength(1)
+    expect(blueprintsOf('mckinsey-marketing-cases')).toHaveLength(1)
     const blueprint = getBlueprint('mckinsey-case-collection')
     expect(blueprint?.steps).toHaveLength(4)
     expect(blueprint?.contract).toBe('mckinsey-marketing-case')
@@ -28,7 +28,7 @@ describe('蓝图模型', () => {
   it('执行顺序按 depends：列表顺序以外也排得对', () => {
     const shuffled: Blueprint = {
       name: 'shuffled',
-      recipe: 'market-management',
+      recipe: 'mckinsey-marketing-cases',
       contract: 'mckinsey-marketing-case',
       steps: [
         { name: '拼接', from: 'items', to: 'records', depends: ['抓取'] },
@@ -49,7 +49,7 @@ describe('蓝图模型', () => {
   it('契约不存在、依赖悬空、依赖自己都记缺口', () => {
     const broken: Blueprint = {
       name: 'broken',
-      recipe: 'market-management',
+      recipe: 'mckinsey-marketing-cases',
       contract: 'ghost-contract',
       steps: [
         { name: '甲', depends: ['乙'] },

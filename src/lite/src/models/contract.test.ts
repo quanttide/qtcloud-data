@@ -3,8 +3,8 @@ import { contractIssues, contracts, contractsOf, getContract, toContractPayload 
 
 describe('契约模型', () => {
   it('麦肯锡一份契约，挂在市场管理方案上', () => {
-    expect(contractsOf('market-management')).toHaveLength(1)
-    expect(getContract('mckinsey-marketing-case')?.recipe).toBe('market-management')
+    expect(contractsOf('mckinsey-marketing-cases')).toHaveLength(1)
+    expect(getContract('mckinsey-marketing-case')?.recipe).toBe('mckinsey-marketing-cases')
     expect(contractsOf('data-requirement-clarification')).toHaveLength(0)
   })
 
@@ -37,7 +37,7 @@ describe('契约模型', () => {
   it('空输入与 enum 缺取值都记缺口', () => {
     const broken = {
       name: 'broken',
-      recipe: 'market-management',
+      recipe: 'mckinsey-marketing-cases',
       input: [],
       output: [{ name: 'theme', type: 'enum' as const, doc: '主题' }],
     }

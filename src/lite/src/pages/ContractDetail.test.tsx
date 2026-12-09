@@ -40,9 +40,9 @@ describe('契约页', () => {
   it('能回到所属配方', () => {
     renderAt('mckinsey-marketing-case')
 
-    expect(screen.getByRole('link', { name: /获取麦肯锡官网的营销案例/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /麦肯锡营销案例采集/ })).toHaveAttribute(
       'href',
-      '/recipes/market-management',
+      '/recipes/mckinsey-marketing-cases',
     )
   })
 })

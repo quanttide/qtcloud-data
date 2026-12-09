@@ -6,6 +6,9 @@
  *
  * 类别（category）是数据，不是代码里的枚举：配方自带 `belongsTo`，清单按它归组，
  * 代码里不存类别表、不存类别的中文名与说明——那两样各有正本，本端不复制。
+ *
+ * 类别是粗分类，只为方便业务理解功能（营销类、数据工程类）；`name` 是这条配方的功能名，
+ * `slug` 跟着功能名走，不跟类别走——多条配方可以同属一类。
  */
 
 /** 与货架同口径：`wip` 在研，`live` 已确认可上架 */
@@ -32,9 +35,8 @@ export interface CategoryGroup {
 
 export const recipes: Recipe[] = [
   {
-    // 货架上这条已用类别名当 slug 上架，库存侧沿用以免上架后出两条
-    slug: 'market-management',
-    name: '获取麦肯锡官网的营销案例',
+    slug: 'mckinsey-marketing-cases',
+    name: '麦肯锡营销案例采集',
     belongsTo: 'market-management 营销管理',
     status: 'wip',
     summary: '从麦肯锡官网采集营销案例，沉淀为营销管理的外部对标素材。',

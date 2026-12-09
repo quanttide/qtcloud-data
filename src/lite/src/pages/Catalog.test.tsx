@@ -41,16 +41,16 @@ describe('清单页', () => {
     renderCatalog()
 
     const links = screen.getAllByRole('link', {
-      name: /获取麦肯锡|数据需求澄清|数据规格|数据管道实施/,
+      name: /麦肯锡营销案例采集|数据需求澄清|数据规格|数据管道实施/,
     })
     expect(links).toHaveLength(4)
-    expect(links[0]).toHaveAttribute('href', '/recipes/market-management')
+    expect(links[0]).toHaveAttribute('href', '/recipes/mckinsey-marketing-cases')
   })
 })
 
 describe('配方详情页', () => {
   it('三段分开：交付结构、数据流、作业步骤', () => {
-    const { container } = renderDetail('market-management')
+    const { container } = renderDetail('mckinsey-marketing-cases')
 
     const headings = screen.getAllByRole('heading', { level: 2 })
     expect(headings.map((h) => h.textContent)).toEqual(['交付结构', '数据流', '作业步骤'])
@@ -58,7 +58,7 @@ describe('配方详情页', () => {
   })
 
   it('契约与蓝图各自链到自己的页', () => {
-    renderDetail('market-management')
+    renderDetail('mckinsey-marketing-cases')
 
     expect(screen.getByRole('link', { name: /^mckinsey-marketing-case/ })).toHaveAttribute(
       'href',

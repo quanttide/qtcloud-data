@@ -41,9 +41,9 @@ describe('蓝图页', () => {
     const { container } = renderAt('mckinsey-case-collection')
 
     expect(container.querySelectorAll('.liteGap')).toHaveLength(0)
-    expect(screen.getByRole('link', { name: /获取麦肯锡官网的营销案例/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /麦肯锡营销案例采集/ })).toHaveAttribute(
       'href',
-      '/recipes/market-management',
+      '/recipes/mckinsey-marketing-cases',
     )
   })
 })

@@ -8,7 +8,7 @@ describe('上架模型', () => {
   })
 
   it('麦肯锡：契约齐、蓝图齐，只差状态确认', () => {
-    const { blocking, internal, payload } = shelfReadiness(getRecipe('market-management')!)
+    const { blocking, internal, payload } = shelfReadiness(getRecipe('mckinsey-marketing-cases')!)
     expect(blocking).toEqual(['状态未确认：库存标在研，货架只摆已确认'])
     expect(internal).toEqual([])
     expect(payload.contracts).toHaveLength(1)
@@ -30,7 +30,7 @@ describe('上架模型', () => {
   })
 
   it('状态转 live 且契约齐，即无挡项', () => {
-    const live = { ...getRecipe('market-management')!, status: 'live' as const }
+    const live = { ...getRecipe('mckinsey-marketing-cases')!, status: 'live' as const }
     const { blocking } = shelfReadiness(live)
     expect(blocking).toEqual([])
   })

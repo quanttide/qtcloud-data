@@ -8,6 +8,8 @@
 
 ## [Unreleased]
 
+- 配方改回功能名：「麦肯锡营销案例采集」，slug 随功能名走 `mckinsey-marketing-cases`，不再用类别名当 slug；类别是粗分类，只为方便业务理解功能
+
 - 命名对齐 DataOps 术语：`Solution` 全部改为 `Recipe`——`models/recipe.ts`、`/recipes/{slug}`、`RecipeDetail`、`recipes` / `getRecipe` / `recipesOf`，中文文案统一叫「配方」
 
 - 类别（category）移出代码：删掉 `Direction` 枚举与 `directions` 常量，配方自带 `belongsTo`，清单按它归组，代码里不存类别表与类别说明

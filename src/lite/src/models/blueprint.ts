@@ -32,7 +32,7 @@ export interface Blueprint {
 export const blueprints: Blueprint[] = [
   {
     name: 'mckinsey-case-collection',
-    recipe: 'market-management',
+    recipe: 'mckinsey-marketing-cases',
     description: '把官网 insights 列表页跑成一条条案例记录：先探可达，再抓列表，筛选后回详情补元数据。',
     contract: 'mckinsey-marketing-case',
     steps: [
