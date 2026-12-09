@@ -140,11 +140,12 @@ func Package(recipe RecipeContract, result Result, judgments []Judgment, now tim
 		return Bundle{}, err
 	}
 
-	if err := writeZip(path, map[string][]byte{
+	files := map[string][]byte{
 		bundleRecipeFile:   recipeJSON,
 		bundleDatasetFile:  datasetJSON,
 		bundleManifestFile: manifestJSON,
-	}); err != nil {
+	}
+	if err := writeZip(path, files); err != nil {
 		return Bundle{}, err
 	}
 
@@ -154,6 +155,11 @@ func Package(recipe RecipeContract, result Result, judgments []Judgment, now tim
 	}
 	info, err := os.Stat(path)
 	if err != nil {
+		return Bundle{}, err
+	}
+	// 同时把三份原文落到 <outDir>/<slug>/ ：档案仓按配方 slug 收定稿，那边存的就是这份数据，
+	// 不另存一套。zip 留着做每轮的留档，目录只保留最近一次。
+	if err := writeBundleDir(filepath.Join(outDir, recipe.Slug), files); err != nil {
 		return Bundle{}, err
 	}
 	sum := sha256.Sum256(raw)
@@ -170,6 +176,19 @@ func Package(recipe RecipeContract, result Result, judgments []Judgment, now tim
 func checksum(name string, raw []byte) BundleFile {
 	sum := sha256.Sum256(raw)
 	return BundleFile{Name: name, Bytes: len(raw), SHA256: hex.EncodeToString(sum[:])}
+}
+
+// writeBundleDir 把包内三份原文写到 <dir>，覆盖上一轮：目录装定稿，zip 装历史。
+func writeBundleDir(dir string, files map[string][]byte) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return fmt.Errorf("创建配方目录失败: %w", err)
+	}
+	for _, name := range []string{bundleRecipeFile, bundleDatasetFile, bundleManifestFile} {
+		if err := os.WriteFile(filepath.Join(dir, name), files[name], 0o644); err != nil {
+			return fmt.Errorf("写入 %s 失败: %w", name, err)
+		}
+	}
+	return nil
 }
 
 func writeZip(path string, files map[string][]byte) error {
