@@ -13,9 +13,10 @@ concurrency:
 
 env:
   # 配方清单的静态快照由 provider 导出，数据来自档案子模块
-  PROFILE_DIR: data/profile
-  DELIVERY_DIR: data/profile
-  CATALOG_DIR: .quanttide/data/catalog
+  # 导出步骤在 src/provider 下执行，路径要写绝对的，相对路径会落到子目录里找不到档案
+  PROFILE_DIR: ${{ github.workspace }}/data/profile
+  DELIVERY_DIR: ${{ github.workspace }}/data/profile
+  CATALOG_DIR: ${{ github.workspace }}/.quanttide/data/catalog
   OSS_BUCKET: qtcloud-data-lite
   OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
   CDN_DOMAIN: lite.data.cloud.quanttide.com

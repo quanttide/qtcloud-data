@@ -42,6 +42,12 @@ func main() {
 		fmt.Fprintf(os.Stderr, "✗ 读配方清单失败：%v\n", err)
 		os.Exit(2)
 	}
+	if len(recipes) == 0 {
+		// 导出空清单等于把线上页面换成空白，属配置错误：档案目录指错了或子模块没检出
+		fmt.Fprintf(os.Stderr, "✗ 配方清单为空（PROFILE_DIR=%s）：检查档案目录是否指对、子模块是否检出\n",
+			recipeverify.ProfileDir())
+		os.Exit(2)
+	}
 	if err := writeJSON(filepath.Join(*out, "recipes.json"), recipes); err != nil {
 		fmt.Fprintf(os.Stderr, "✗ 写配方清单失败：%v\n", err)
 		os.Exit(2)
