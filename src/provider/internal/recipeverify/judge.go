@@ -11,11 +11,11 @@ import (
 	"strings"
 )
 
-// Judgment 是一条标准的判定结果。
+// Judgment 是一条标准的判定结果；字段名与 qtdata 的 acceptance 请求体一致。
 type Judgment struct {
-	Criterion string
-	Passed    bool
-	Evidence  string
+	Criterion string `json:"criterion"`
+	Passed    bool   `json:"passed"`
+	Evidence  string `json:"evidence"`
 }
 
 // Judge 读一轮采集的事实，给出通过与否与证据。

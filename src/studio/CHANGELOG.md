@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### 新增
+- 「配方数据」页：按配方列出交付包（配方、采集时间、条数、判定进度、可交付/待审），数据来自 provider 的 `/recipe-bundles`，不走 seed。
+- 交付包详情页：契约验收标准原文（standard / check / evidence）、数据表（原始值 raw 与解析值 value 并排，口径与来源逐行）、判定逐条与证据；没采到数据时如实说明原因，不补白。
+
 ## [studio/v0.1.0-beta.4] - 2026-08-08
 
 ### 修复

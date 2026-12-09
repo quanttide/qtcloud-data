@@ -13,6 +13,7 @@ import (
 
 	"github.com/quanttide/qtcloud-provider/internal/pipeline"
 	"github.com/quanttide/qtcloud-provider/internal/provider"
+	"github.com/quanttide/qtcloud-provider/internal/recipeverify"
 	"github.com/quanttide/qtcloud-provider/internal/specstore"
 	"github.com/quanttide/qtcloud-provider/internal/store"
 )
@@ -215,6 +216,31 @@ func (h *Handler) Version(w http.ResponseWriter, r *http.Request) {
 // GET /process/jobs — 查看 process 执行记录
 func (h *Handler) ListProcessJobs(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(h.Store.ListJobs())
+}
+
+// GET /recipe-bundles — 交付包列表：Studio 与人工校验读它
+func (h *Handler) ListRecipeBundles(w http.ResponseWriter, r *http.Request) {
+	bundles, err := recipeverify.ListBundles(recipeverify.DeliveryDir(), recipeverify.CatalogDir())
+	if err != nil {
+		log.Printf("读取交付包失败: %v", err)
+		http.Error(w, "failed to list recipe bundles", http.StatusInternalServerError)
+		return
+	}
+	writeJSON(w, bundles)
+}
+
+// GET /recipe-bundles/{name} — 包内三份原文：契约、数据、判定
+func (h *Handler) GetRecipeBundle(w http.ResponseWriter, r *http.Request) {
+	content, err := recipeverify.ReadBundle(recipeverify.DeliveryDir(), r.PathValue("name"))
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			http.Error(w, "bundle not found", http.StatusNotFound)
+			return
+		}
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	writeJSON(w, content)
 }
 
 // GET /process/jobs/{id} — 查看单个 process 执行记录

@@ -81,6 +81,7 @@ const _items = [
   _NavItem(Icons.account_tree, '蓝图', '/blueprints'),
   _NavItem(Icons.schema_outlined, '管道', '/pipelines'),
   _NavItem(Icons.receipt_long, '执行', '/jobs'),
+  _NavItem(Icons.inventory_2_outlined, '配方数据', '/recipe-data'),
   _NavItem(Icons.swap_horiz, '传输', '/transfer'),
 ];
 

@@ -70,6 +70,24 @@ class ApiClient {
     _check(resp);
   }
 
+  /// 交付包列表：配方、时间、条数、判定进度与能否交付
+  Future<List<Map<String, dynamic>>> listRecipeBundles() async {
+    final resp = await _client.get(Uri.parse('$baseUrl/recipe-bundles'));
+    _check(resp);
+    return (jsonDecode(resp.body) as List<dynamic>)
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
+  }
+
+  /// 单个交付包：契约原文、本次数据、判定与证据
+  Future<Map<String, dynamic>> getRecipeBundle(String name) async {
+    final resp = await _client.get(
+      Uri.parse('$baseUrl/recipe-bundles/${Uri.encodeComponent(name)}'),
+    );
+    _check(resp);
+    return Map<String, dynamic>.from(jsonDecode(resp.body));
+  }
+
   Future<Map<String, dynamic>> getVersion() async {
     final resp = await _client.get(Uri.parse('$baseUrl/version'));
     _check(resp);

@@ -7,6 +7,8 @@ import 'screens/pipelines.dart';
 import 'screens/blueprints.dart';
 import 'screens/blueprint_detail.dart';
 import 'screens/contracts.dart';
+import 'screens/recipe_data.dart';
+import 'screens/recipe_bundle_detail.dart';
 import 'widgets/layout.dart';
 
 final GoRouter router = GoRouter(
@@ -44,6 +46,18 @@ final GoRouter router = GoRouter(
         GoRoute(
           path: '/contracts',
           builder: (_, __) => const ContractsScreen(),
+        ),
+        GoRoute(
+          path: '/recipe-data',
+          builder: (_, __) => const RecipeDataScreen(),
+          routes: [
+            GoRoute(
+              path: ':name',
+              builder: (_, state) => RecipeBundleDetailScreen(
+                name: state.pathParameters['name']!,
+              ),
+            ),
+          ],
         ),
       ],
     ),
