@@ -6,7 +6,6 @@ function RecipeCard({ recipe }: { recipe: Recipe }) {
   return (
     <li className="liteItem">
       <Link to={`/recipes/${recipe.slug}`}>
-        <p className="liteTag">{recipe.belongsTo}</p>
         <h3>{recipe.name}</h3>
         <p>{recipe.summary}</p>
       </Link>

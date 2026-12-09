@@ -37,6 +37,13 @@ describe('清单页', () => {
     ])
   })
 
+  it('类别只作分组标题，卡片上不再重复标签', () => {
+    const { container } = renderCatalog()
+
+    expect(screen.getAllByText('data-engineering 数据工程')).toHaveLength(1)
+    expect(container.querySelectorAll('.liteItem .liteTag')).toHaveLength(0)
+  })
+
   it('四条配方在架，卡片链接到详情', () => {
     renderCatalog()
 
