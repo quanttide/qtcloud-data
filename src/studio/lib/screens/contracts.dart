@@ -1,44 +1,43 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import '../models/contract.dart';
+import '../api/client.dart';
+import '../models/recipe.dart';
 import '../theme.dart';
 
-/// 契约页：展示数据契约定义（schema、格式等）
-/// （seed 数据：assets/data/seed_contracts.json，对应 CLI contract 命令）
+/// 契约页：每条配方的交付结构——输入字段、输出字段与验收标准。
+///
+/// 数据来自 provider 的 `/recipes`（那边从档案目录的 contract.json 读），不读 seed。
 class ContractsScreen extends StatefulWidget {
-  const ContractsScreen({super.key});
+  final ApiClient? client;
+
+  const ContractsScreen({super.key, this.client});
 
   @override
   State<ContractsScreen> createState() => _ContractsScreenState();
 }
 
 class _ContractsScreenState extends State<ContractsScreen> {
-  static const _seedAsset = 'assets/data/seed_contracts.json';
+  late final ApiClient _client = widget.client ?? ApiClient();
 
-  List<Contract>? _contracts;
-  bool _loadFailed = false;
+  List<Recipe>? _recipes;
+  String? _error;
 
   @override
   void initState() {
     super.initState();
-    _loadContracts();
+    _load();
   }
 
-  Future<void> _loadContracts() async {
+  Future<void> _load() async {
     try {
-      final raw = await rootBundle.loadString(_seedAsset);
-      final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      final contracts = (decoded['contracts'] as List<dynamic>)
-          .map((e) => Contract.fromJson(e as Map<String, dynamic>))
-          .toList();
+      final rows = await _client.listRecipes();
       if (!mounted) return;
-      setState(() => _contracts = contracts);
+      setState(() {
+        _recipes = rows.map(Recipe.fromJson).toList();
+        _error = null;
+      });
     } catch (e) {
-      debugPrint('契约种子数据加载失败: $e');
       if (!mounted) return;
-      setState(() => _loadFailed = true);
+      setState(() => _error = '读取契约失败：$e');
     }
   }
 
@@ -52,7 +51,7 @@ class _ContractsScreenState extends State<ContractsScreen> {
           Text('契约', style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 4),
           Text(
-            '蓝图使用的数据契约定义（CLI contract list/show）',
+            '每条配方交付什么结构：输入约束、输出承诺与验收标准，都来自档案原文。',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 24),
@@ -63,28 +62,38 @@ class _ContractsScreenState extends State<ContractsScreen> {
   }
 
   Widget _buildBody() {
-    if (_loadFailed) {
-      return const Center(child: Text('加载失败'));
+    if (_error != null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(_error!, style: const TextStyle(color: Colors.redAccent)),
+            const SizedBox(height: 12),
+            ElevatedButton(onPressed: _load, child: const Text('重试')),
+          ],
+        ),
+      );
     }
-    final contracts = _contracts;
-    if (contracts == null) {
+    final recipes = _recipes;
+    if (recipes == null) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (contracts.isEmpty) {
-      return const Center(child: Text('暂无契约定义'));
+    if (recipes.isEmpty) {
+      return const Center(
+        child: Text('还没有配方：在档案目录里建一个配方目录，这里就会出现它的契约'),
+      );
     }
     return ListView.separated(
-      itemCount: contracts.length,
+      itemCount: recipes.length,
       separatorBuilder: (context, index) => const SizedBox(height: 12),
-      itemBuilder: (context, index) =>
-          _ContractCard(contract: contracts[index]),
+      itemBuilder: (context, index) => _ContractCard(recipe: recipes[index]),
     );
   }
 }
 
 class _ContractCard extends StatelessWidget {
-  final Contract contract;
-  const _ContractCard({required this.contract});
+  final Recipe recipe;
+  const _ContractCard({required this.recipe});
 
   @override
   Widget build(BuildContext context) {
@@ -99,83 +108,55 @@ class _ContractCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    contract.name,
+                    recipe.name,
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.blue.shade900,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    contract.format,
-                    style: const TextStyle(fontSize: 12),
-                  ),
+                Text(
+                  recipe.contract.isEmpty ? '未命名契约' : recipe.contract,
+                  style: const TextStyle(fontSize: 12, color: Colors.grey),
                 ),
               ],
             ),
             const SizedBox(height: 4),
             Text(
-              contract.description,
-              style: Theme.of(context).textTheme.bodySmall,
+              '${recipe.slug} · ${recipe.fieldCount} 个字段 · ${recipe.acceptance.length} 条验收标准',
+              style: const TextStyle(fontSize: 12, color: Colors.grey),
             ),
-            const SizedBox(height: 12),
-            ...contract.fields.map(
-              (f) => Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: 140,
-                      child: Text(
-                        f.name + (f.required ? ' *' : ''),
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: f.required ? primaryColor : Colors.grey,
-                          fontWeight:
-                              f.required ? FontWeight.w600 : FontWeight.w400,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: Text(
-                        '${f.type}${f.description.isEmpty ? '' : ' — ${f.description}'}',
+            if (recipe.input.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              _FieldTable(title: '输入', fields: recipe.input),
+            ],
+            if (recipe.output.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              _FieldTable(title: '输出', fields: recipe.output),
+            ],
+            if (recipe.acceptance.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              const Text('验收标准', style: TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              ...recipe.acceptance.map(
+                (criterion) => Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${criterion.id} · ${criterion.standard}',
                         style: const TextStyle(fontSize: 13),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '共 ${contract.fields.length} 个字段（必填 ${contract.requiredCount}）',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            if (contract.example.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: bgColor,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  contract.example,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontFamily: 'monospace',
-                    color: Colors.grey,
+                      if (criterion.check.isNotEmpty)
+                        Text(
+                          '怎么判：${criterion.check}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),
@@ -185,4 +166,64 @@ class _ContractCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _FieldTable extends StatelessWidget {
+  final String title;
+  final List<RecipeField> fields;
+
+  const _FieldTable({required this.title, required this.fields});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 4),
+        Table(
+          border: TableBorder.all(color: Colors.white12),
+          columnWidths: const {
+            0: FlexColumnWidth(2),
+            1: FlexColumnWidth(1),
+            2: FlexColumnWidth(4),
+            3: FlexColumnWidth(3),
+          },
+          children: [
+            TableRow(
+              children: [
+                _cell('字段', bold: true),
+                _cell('类型', bold: true),
+                _cell('含义', bold: true),
+                _cell(title == '输入' ? '约束' : '承诺', bold: true),
+              ],
+            ),
+            ...fields.map(
+              (field) => TableRow(
+                children: [
+                  _cell(field.name),
+                  _cell(field.type),
+                  _cell(field.doc),
+                  _cell(
+                    title == '输入' ? field.constraint : field.guarantee,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _cell(String text, {bool bold = false}) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+    child: Text(
+      text.isEmpty ? '—' : text,
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+      ),
+    ),
+  );
 }

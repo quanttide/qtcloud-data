@@ -1,26 +1,25 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:go_router/go_router.dart';
-import '../models/blueprint.dart';
+import '../api/client.dart';
+import '../models/recipe.dart';
 import '../theme.dart';
 
-/// 蓝图页：数据蓝图列表
+/// 蓝图页：每条配方的数据流步骤，按执行顺序列出。
 ///
-/// 对应 spec 四层框架的 Specification 层（动词 design），
-/// seed 数据：assets/data/seed_blueprints.json。
+/// 数据来自 provider 的 `/recipes`（那边从档案目录的 blueprint.json 读），不读 seed。
 class BlueprintsScreen extends StatefulWidget {
-  const BlueprintsScreen({super.key});
+  final ApiClient? client;
+
+  const BlueprintsScreen({super.key, this.client});
 
   @override
   State<BlueprintsScreen> createState() => _BlueprintsScreenState();
 }
 
 class _BlueprintsScreenState extends State<BlueprintsScreen> {
-  static const _seedAsset = 'assets/data/seed_blueprints.json';
+  late final ApiClient _client = widget.client ?? ApiClient();
 
-  List<BlueprintSummary>? _blueprints;
+  List<Recipe>? _recipes;
+  String? _error;
 
   @override
   void initState() {
@@ -30,15 +29,15 @@ class _BlueprintsScreenState extends State<BlueprintsScreen> {
 
   Future<void> _load() async {
     try {
-      final raw = await rootBundle.loadString(_seedAsset);
-      final decoded = jsonDecode(raw) as Map<String, dynamic>;
-      final blueprints = (decoded['blueprints'] as List<dynamic>)
-          .map((e) => BlueprintSummary.fromJson(e as Map<String, dynamic>))
-          .toList();
+      final rows = await _client.listRecipes();
       if (!mounted) return;
-      setState(() => _blueprints = blueprints);
+      setState(() {
+        _recipes = rows.map(Recipe.fromJson).toList();
+        _error = null;
+      });
     } catch (e) {
-      debugPrint('蓝图种子数据加载失败: $e');
+      if (!mounted) return;
+      setState(() => _error = '读取蓝图失败：$e');
     }
   }
 
@@ -52,7 +51,7 @@ class _BlueprintsScreenState extends State<BlueprintsScreen> {
           Text('蓝图', style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 4),
           Text(
-            '数据蓝图（Blueprint）— 设计阶段产出',
+            '每条配方的数据流：从哪来、经过哪几步、每步产出什么。步骤顺序即执行顺序。',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 24),
@@ -63,69 +62,113 @@ class _BlueprintsScreenState extends State<BlueprintsScreen> {
   }
 
   Widget _buildBody() {
-    final blueprints = _blueprints;
-    if (blueprints == null) {
+    if (_error != null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(_error!, style: const TextStyle(color: Colors.redAccent)),
+            const SizedBox(height: 12),
+            ElevatedButton(onPressed: _load, child: const Text('重试')),
+          ],
+        ),
+      );
+    }
+    final recipes = _recipes;
+    if (recipes == null) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (blueprints.isEmpty) {
-      return const Center(child: Text('暂无蓝图'));
+    if (recipes.isEmpty) {
+      return const Center(
+        child: Text('还没有配方：在档案目录里建一个配方目录，这里就会出现它的蓝图'),
+      );
     }
     return ListView.separated(
-      itemCount: blueprints.length,
+      itemCount: recipes.length,
       separatorBuilder: (context, index) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        final b = blueprints[index];
-        return Card(
-          color: secondaryColor,
-          child: InkWell(
-            onTap: () => context.push('/blueprints/${b.id}'),
-            borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    b.name,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  _Row('契约', b.contract),
-                  _Row('管道', b.pipeline),
-                  _Row('验收', '${b.rules} 条规则'),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
+      itemBuilder: (context, index) => _BlueprintCard(recipe: recipes[index]),
     );
   }
 }
 
-class _Row extends StatelessWidget {
-  final String label;
-  final String value;
-  const _Row(this.label, this.value);
+class _BlueprintCard extends StatelessWidget {
+  final Recipe recipe;
+  const _BlueprintCard({required this.recipe});
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 60,
-            child: Text(
-              label,
-              style: const TextStyle(color: Colors.grey, fontSize: 13),
+    return Card(
+      color: secondaryColor,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              recipe.blueprintName.isEmpty ? recipe.name : recipe.blueprintName,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
-          ),
-          Expanded(child: Text(value, style: const TextStyle(fontSize: 13))),
-        ],
+            const SizedBox(height: 4),
+            Text(
+              '配方 ${recipe.slug} · 契约 ${recipe.contract.isEmpty ? '—' : recipe.contract} · ${recipe.steps.length} 步',
+              style: const TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+            const SizedBox(height: 12),
+            if (recipe.steps.isEmpty)
+              const Text('这条配方没有可跑的数据流', style: TextStyle(fontSize: 13))
+            else
+              ...recipe.steps.asMap().entries.map((entry) {
+                final index = entry.key;
+                final step = entry.value;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 22,
+                        height: 22,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: Colors.blue.shade900,
+                          borderRadius: BorderRadius.circular(11),
+                        ),
+                        child: Text(
+                          '${index + 1}',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              step.name,
+                              style: const TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            if (step.description.isNotEmpty)
+                              Text(
+                                step.description,
+                                style: const TextStyle(fontSize: 13),
+                              ),
+                            if (step.expectation.isNotEmpty)
+                              Text(
+                                '预期：${step.expectation}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+          ],
+        ),
       ),
     );
   }

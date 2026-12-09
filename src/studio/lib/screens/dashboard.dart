@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import '../api/client.dart';
 import '../constants.dart';
 import '../models/job.dart';
 import '../theme.dart';
@@ -11,19 +12,21 @@ import '../theme.dart';
 ///
 /// 遵循 spec 四层框架（Requirement → Specification → Implementation → Task，
 /// transfer 衔接交付）汇总各模块统计与最近动态。
-/// 数据全部来自 seed 资源，不依赖服务端。
+/// 蓝图与契约的条数来自 provider 的 `/recipes`（档案目录），其余模块仍读 seed。
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key});
+  final ApiClient? client;
+
+  const DashboardScreen({super.key, this.client});
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
+  late final ApiClient _client = widget.client ?? ApiClient();
+
   static const _seeds = {
     '需求': 'assets/data/seed_requirements.json',
-    '蓝图': 'assets/data/seed_blueprints.json',
-    '契约': 'assets/data/seed_contracts.json',
     '管道': 'assets/data/seed_pipelines.json',
     '执行': 'assets/data/seed_jobs.json',
     '传输': 'assets/data/seed_dashboard.json',
@@ -54,6 +57,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
               );
         if (key.isEmpty) continue;
         counts[entry.key] = (decoded[key] as List<dynamic>).length;
+      }
+      // 蓝图与契约不再有 seed：条数从档案目录来的配方清单里数
+      try {
+        final recipes = await _client.listRecipes();
+        counts['蓝图'] = recipes
+            .where((row) => (row['blueprint'] as Map?)?.isNotEmpty ?? false)
+            .length;
+        counts['契约'] = recipes.length;
+      } catch (e) {
+        debugPrint('配方清单读取失败，蓝图与契约计零: $e');
+        counts['蓝图'] = 0;
+        counts['契约'] = 0;
       }
       final jobsRaw = await rootBundle.loadString(_seeds['执行']!);
       final jobs = ((jsonDecode(jobsRaw) as Map<String, dynamic>)['jobs']

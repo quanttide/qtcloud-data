@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### 变更
+- 契约页与蓝图页改读 provider 的 `/recipes`（数据来自档案目录），删掉 `seed_contracts.json` 与 `seed_blueprints.json`；蓝图详情页不再是独立页，步骤直接列在卡片里。
+- 总览页的蓝图与契约条数改从 `/recipes` 数，其余模块仍读 seed（provider 暂无对应接口）。
+
 ### 新增
 - 「配方数据」页：按配方列出交付包（配方、采集时间、条数、判定进度、可交付/待审），数据来自 provider 的 `/recipe-bundles`，不走 seed。
 - 详情页数据表兼容两种产出：网页抓取型配方的 `records` 与接口取数型配方的 `series`（时间序列点）同表列出。
