@@ -1,0 +1,3 @@
+
+# 导出快照：由 provider 的 qtcloud-export 在构建时生成，不入仓
+public/data/

@@ -6,6 +6,11 @@
 
 ---
 
+## [0.1.0-beta.6]
+
+### 新增
+- 没有后端时读同域静态快照 `data/recipes.json`：由 provider 的 `qtcloud-export` 在构建时从档案目录导出，数据仍是同一批，不是手写常量。配了 `VITE_PROVIDER_URL` 则直连接口。
+
 ## [0.1.0-beta.5]
 
 ### 修复

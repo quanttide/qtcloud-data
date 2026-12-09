@@ -10,6 +10,9 @@
 - 依据见 `docs/deviation-2026-12-09-recipe-verify.md`：元工具不持具体配方实现。
 
 ### Added
+- `cmd/qtcloud-export`：把配方清单与交付包导出成静态 JSON，供没有后端的静态站直接读；导出内容来自档案目录。
+- `ListBundles` 与 `ReadBundle` 认档案里的定稿目录（`<slug>/` 三份原文），同一配方有定稿时它的历轮 zip 只作留档、不进列表。
+
 - CPI 转录源：`cpi-monthly-index` 配方改从东方财富数据中心的转载库取数（原国家统计局接口在本网络被 WAF 按 UrlACL 一律 403，浏览器同样 403）。采集器 `eastmoneyCollector` + 判定集 `eastmoneyJudges`，`provenance` 要求来源标注写全「国家统计局（东方财富数据中心转载）」，只写一手来源判不通过。
 - 交付包 `dataset.json` 增设 `series` 字段承接时间序列点（`records` 仍留给网页抓取型配方），`count` 为两者之和。
 - 只读接口 `GET /recipe-bundles` 与 `GET /recipe-bundles/{name}`：交付包列表与包内三份原文，供 Studio 展示与人工校验。
