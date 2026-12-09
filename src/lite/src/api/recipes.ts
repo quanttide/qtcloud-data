@@ -78,7 +78,14 @@ const RAW_BASE = (import.meta.env.VITE_PROVIDER_URL ?? '').trim()
 const BASE_URL = (RAW_BASE === '' ? 'http://localhost:8080' : RAW_BASE).replace(/\/$/, '')
 
 export async function fetchRecipes(signal?: AbortSignal): Promise<RecipeRecord[]> {
-  const response = await fetch(`${BASE_URL}/recipes`, { signal })
+  let response: Response
+  try {
+    response = await fetch(`${BASE_URL}/recipes`, { signal })
+  } catch (error) {
+    if (signal?.aborted) throw error
+    // 浏览器只给一句 Failed to fetch；这里补上是连不上哪个基址，省得猜
+    throw new Error(`连不上数据云（${BASE_URL}）`)
+  }
   if (!response.ok) {
     throw new Error(`读取配方清单失败：${response.status}`)
   }
