@@ -1,5 +1,10 @@
 # Changelog
 
+## [studio/v0.1.0-beta.6] - 2026-12-09
+
+### 变更
+- 构建期注入 `PROVIDER_URL`（仓库变量）：studio 直连数据云 provider 的 `/recipes`、`/recipe-bundles`、`/recipe-bundles/{name}`、`/providers`、`/version`，不再只认构建期快照；后端未注入时仍读 `assets/data/` 快照。
+
 ## [studio/v0.1.0-beta.5] - 2026-12-09
 
 ### 新增
