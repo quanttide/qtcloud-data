@@ -11,6 +11,25 @@
 - `GET /process/jobs`：返回 Provider 侧执行记录。
 - `GET /process/jobs/{id}`：返回单条执行记录、输入输出和 step 详情。
 
+## 配方验证任务
+
+验证配方是量潮数据云（qtcloud-data）的活，不是人勾出来的（2026-12-09 定）。qtdata 只存证与公布：认领是企业侧动作，结论由跑过一遍的验证方用机器令牌写回。
+
+- 验收标准从 qtdata 的 `GET /content` 取（`recipes[].acceptance[].id`），代码里不写死标准文字与 id；契约新增了标准而验证方没实现，判「未实现」并写回 `passed:false`，不静默跳过。
+- 一轮验证做三件事：取契约 → 真跑一遍采集 → 逐条 `PUT /api/v1/qtdata/recipe-claims/{id}/acceptance`。
+- 判定不通过也写回，`evidence` 必填；被 WAF 安全验证页挡住（567）时记成「被挡」，与能力缺陷分开写。
+- 没有认领就不验：验证方不代造认领记录。
+
+```bash
+# 自检：只跑判定不写回
+QTDATA_PROVIDER=https://<qtdata 基址> go run ./cmd/qtcloud-verify -slug market-management -dry-run
+
+# 正式跑：结论写回，退出码 0 全通过 / 1 有标准未通过（已写回）/ 2 跑批本身失败
+QTDATA_PROVIDER=https://<qtdata 基址> VERIFY_TOKEN=<机器令牌> go run ./cmd/qtcloud-verify -slug market-management
+```
+
+新增配方要加两处：`internal/recipeverify` 里登记采集器（`collectors`）与主题关键词（`keywordsBySlug`），判定按契约 id 自动对号。
+
 ## 文档
 
 - [开发指南](docs/dev-guide/index.md)：代码落位、一次 run 走哪几段、文档怎么分。

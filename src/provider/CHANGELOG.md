@@ -3,6 +3,10 @@
 ## [Unreleased]
 
 ### Added
+- 配方验证任务 `cmd/qtcloud-verify` 与 `internal/recipeverify`：取 qtdata 契约的验收标准 id、真跑一遍采集、逐条写回结论与证据。
+- 判定按契约 id 分发（reachable / url-intact / coverage / fields / no-body），契约新增未实现的标准判「未实现」并写回，不静默跳过。
+- 被 WAF 安全验证页挡住（567）时记「被挡」，与能力缺陷分开写进 evidence；判定不通过同样写回。
+- 没有认领就不验，验证方不代造认领记录；`-dry-run` 只判不写。
 - 读取 CLI 生成的 legacy Blueprint YAML 与 Specification envelope YAML。
 - 新增 `GET /blueprints` 和 `GET /blueprints/{name}`，供 Studio 浏览蓝图列表和详情。
 - 支持 Blueprint `pipeline.start_at` / `pipeline.states` 状态机字段，兼容旧 `pipeline.steps`。
