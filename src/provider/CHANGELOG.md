@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## [Unreleased]
+## [0.1.0-alpha.1] - 2026-12-09
 
 ### Changed
 - 零依赖：契约快照改从档案目录读（`<PROFILE_DIR>/<slug>/contract.json`），不再请求 qtdata 的 `/content`；认领与写回降为可选——不配 `-provider` 就只判定、打包、落档。`qtcloud-verify` 因此可以完全本地跑。
@@ -10,6 +10,7 @@
 - 依据见 `docs/deviation-2026-12-09-recipe-verify.md`：元工具不持具体配方实现。
 
 ### Added
+- `Dockerfile` 与 `.github/workflows/deploy-provider.yml`：provider 首次上线阿里云 FC（函数 `qtcloud-data-prod`，端口 8080），档案快照构建期打进镜像（`PROFILE_DIR=/app/profile`），job store 与 catalog 落 `/tmp`（FC 只有 `/tmp` 可写）。
 - `cmd/qtcloud-export`：把配方清单与交付包导出成静态 JSON，供没有后端的静态站直接读；导出内容来自档案目录。
 - `ListBundles` 与 `ReadBundle` 认档案里的定稿目录（`<slug>/` 三份原文），同一配方有定稿时它的历轮 zip 只作留档、不进列表。
 
