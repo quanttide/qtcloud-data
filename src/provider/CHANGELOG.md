@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+- 采集去配方化：删掉 `mckinseyCollector` / `nbsCollector` / `eastmoneyCollector` 与 `collectors`、`judgeSets`、`keywordsBySlug` 三张按 slug 分叉的表，改为执行档案目录 `verify.json` 声明的取数入口（子进程，stdout 输出 JSON）。
+- 判定去配方化：`nbsJudges` / `eastmoneyJudges` 合并成一套通用实现，窗口、来源串等差异由 `verify.json` 的参数给；`JudgeAll` 不再需要 slug。
+- 依据见 `docs/deviation-2026-12-09-recipe-verify.md`：元工具不持具体配方实现。
+
 ### Added
 - CPI 转录源：`cpi-monthly-index` 配方改从东方财富数据中心的转载库取数（原国家统计局接口在本网络被 WAF 按 UrlACL 一律 403，浏览器同样 403）。采集器 `eastmoneyCollector` + 判定集 `eastmoneyJudges`，`provenance` 要求来源标注写全「国家统计局（东方财富数据中心转载）」，只写一手来源判不通过。
 - 交付包 `dataset.json` 增设 `series` 字段承接时间序列点（`records` 仍留给网页抓取型配方），`count` 为两者之和。

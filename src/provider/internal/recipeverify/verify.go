@@ -76,28 +76,21 @@ func Verify(ctx context.Context, client *Client, fetcher Fetcher, opts Options) 
 		}
 	}
 
-	collector, ok := CollectorFor(opts.Slug)
-	if !ok {
-		return report, fmt.Errorf("验证方未实现配方 %s 的采集：契约先上了，采集实现要跟上", opts.Slug)
+	collector, err := CollectorFor(opts.Slug)
+	if err != nil {
+		return report, err
 	}
-	result, err := collector.Collect(ctx, fetcher, defaultKeywords(opts.Slug))
+	result, err := collector.Collect(ctx, fetcher, nil)
 	if err != nil {
 		return report, fmt.Errorf("采集失败: %w", err)
 	}
 	result.Recipe = opts.Slug
-	if len(result.Series) > 0 || result.Probe.URL != "" {
-		// 接口型配方：看主请求与序列点
-		report.Collected = fmt.Sprintf("取数接口 %d（%dms），解析出 %d 个月度点",
-			result.Probe.Status, result.Probe.Ms, len(result.Series))
-	} else {
-		// 网页抓取型配方：两个站点各探一次
-		report.Collected = fmt.Sprintf("国际站 %d／中国站 %d，解析 %d 条，命中 %d 条，产出 %d 条",
-			result.Intl.Status, result.CN.Status, len(result.Entries), len(result.Hits), len(result.Records))
-	}
+	report.Collected = fmt.Sprintf("取数入口 %s（%dms），产出记录 %d 条、序列点 %d 个",
+		result.Probe.URL, result.Probe.Ms, len(result.Records), len(result.Series))
 	if result.Blocked {
 		report.Collected += "；" + result.BlockedEvidence()
 	}
-	report.Judgments = JudgeAll(contract.Criteria(), result, opts.Slug)
+	report.Judgments = JudgeAll(contract.Criteria(), result)
 
 	if opts.DryRun {
 		report.Skipped = "dry-run：判定已算，未打包未写回"
@@ -145,18 +138,6 @@ func resolveClaims(ctx context.Context, client *Client, opts Options) ([]Claim, 
 		return []Claim{{ID: opts.ClaimID, Recipe: opts.Slug}}, nil
 	}
 	return client.PendingClaims(ctx, opts.Slug)
-}
-
-// defaultKeywords 是主题筛选词；按配方登记，避免在采集器里写死。
-var keywordsBySlug = map[string][]string{
-	"market-management": {"品牌", "营销", "消费", "增长", "客户", "体验"},
-}
-
-func defaultKeywords(slug string) []string {
-	if keywords, ok := keywordsBySlug[slug]; ok {
-		return keywords
-	}
-	return nil
 }
 
 // Timeout 是一轮验证的总预算：列表页 + 若干详情页。

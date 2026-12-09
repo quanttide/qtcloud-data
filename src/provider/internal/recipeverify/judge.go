@@ -3,8 +3,11 @@ package recipeverify
 // 判定：按契约给的验收标准 id 逐条判，每条都留证据。
 //
 // 契约以 qtdata provider 的接口返回为准，标准文字与 id 都不写死在这里；
-// 这里只登记"这个 id 怎么判"。契约里出现没登记的标准，判为未实现并如实写进 evidence，
-// 不静默跳过——漏判比判错更难发现。
+// 这里只登记"这个 id 怎么判"——通用算法归工具，"判到什么程度"由配方声明的参数给
+// （窗口几个月、来源串认哪个），不在代码里按配方分叉。
+//
+// 契约里出现没登记的标准，判为未实现并如实写进 evidence，不静默跳过——
+// 漏判比判错更难发现。
 
 import (
 	"fmt"
@@ -21,124 +24,116 @@ type Judgment struct {
 // Judge 读一轮采集的事实，给出通过与否与证据。
 type Judge func(Result) (bool, string)
 
-// blockedJudges 是"被安全验证页挡住时"各标准记什么：一律不通过，但证据写明是被挡。
-func blockedJudge(criterion string) Judge {
-	return func(r Result) (bool, string) {
-		return false, fmt.Sprintf("%s；这一轮没有产出可判 %s，属环境抖动不是能力缺陷", r.BlockedEvidence(), criterion)
-	}
-}
-
 var judges = map[string]Judge{
-	// reachable：只能用中国站的网络里，列表页仍要 200 且解析出条目
+	// reachable：取数入口跑通且有产出
 	"reachable": func(r Result) (bool, string) {
-		evidence := fmt.Sprintf("国际站 %d（%dms）；中国站 %d（%dms）；解析出条目 %d 条",
-			r.Intl.Status, r.Intl.Ms, r.CN.Status, r.CN.Ms, len(r.Entries))
+		observation := fmt.Sprintf("取数入口 %s → %dms", r.Probe.URL, r.Probe.Ms)
+		if r.Probe.Err != "" {
+			observation += fmt.Sprintf("，退出异常：%s", r.Probe.Err)
+		}
+		evidence := fmt.Sprintf("%s；解析出记录 %d 条、序列点 %d 个", observation, len(r.Records), len(r.Series))
 		if r.Blocked {
 			evidence += "；" + r.BlockedEvidence()
 		}
-		return r.CN.Status == 200 && len(r.Entries) > 0, evidence
+		return r.Probe.Err == "" && r.Points() > 0, evidence
 	},
 
-	// url-intact：抽 3 条与列表页 href 逐字比对，percent-encoded 不许被解码或二次编码
-	"url-intact": func(r Result) (bool, string) {
-		sample := r.Records
-		if len(sample) > 3 {
-			sample = sample[:3]
+	// series-window：以末点往前推 N 个月查缺口，N 由配方声明
+	"series-window": func(r Result) (bool, string) {
+		if len(r.Series) == 0 {
+			return false, "没有序列点可查窗口"
 		}
-		if len(sample) == 0 {
-			return false, "没有产出可抽样：这一轮没抓到任何案例"
+		window := r.Window
+		if window <= 0 {
+			return false, "配方没有声明窗口：verify.json 的 window 缺省，工具不替它猜"
 		}
-		hrefs := make([]string, 0, len(sample))
-		intact := true
-		for _, record := range sample {
-			hrefs = append(hrefs, record.Href)
-			if !strings.Contains(r.CNBody, record.Href) {
-				intact = false
+		gaps := missingMonths(r.Series, window)
+		if len(gaps) > 0 {
+			return false, fmt.Sprintf("以 %s 为末点往前 %d 个月，缺 %d 个期别：%s（共 %d 个点）",
+				lastPeriod(r.Series), window, len(gaps), strings.Join(gaps, "、"), len(r.Series))
+		}
+		return true, fmt.Sprintf("近 %d 个月齐全，%s 至 %s，无缺口（共 %d 个点）",
+			window, firstPeriod(r.Series), lastPeriod(r.Series), len(r.Series))
+	},
+
+	// values-numeric：每个点的原始值非空且能解析成数字
+	"values-numeric": func(r Result) (bool, string) {
+		if len(r.Series) == 0 {
+			return false, "没有序列点可判数值"
+		}
+		missing, unparsable := 0, 0
+		for _, point := range r.Series {
+			if point.Raw == "" {
+				missing++
+				continue
+			}
+			if point.Value == 0 {
+				unparsable++
 			}
 		}
-		verdict := "逐字一致"
-		if !intact {
-			verdict = "有不一致"
-		}
-		return intact, fmt.Sprintf("抽样 %d 条与列表页 href 比对：%s；样本 %s",
-			len(sample), verdict, strings.Join(hrefs, " , "))
+		last := r.Series[len(r.Series)-1]
+		return missing == 0 && unparsable == 0, fmt.Sprintf(
+			"共 %d 个点；缺测 %d 个；数值解析失败 %d 个；样本 %s 原始值 %s → %g",
+			len(r.Series), missing, unparsable, last.Period, last.Raw, last.Value)
 	},
 
-	// coverage：命中数与产出条数相减，差值为 0
-	"coverage": func(r Result) (bool, string) {
-		diff := len(r.Hits) - len(r.Records)
-		return diff == 0 && len(r.Records) > 0, fmt.Sprintf(
-			"列表页解析出 %d 条；关键词（%s）命中 %d 条；产出 %d 条；差值 %d",
-			len(r.Entries), strings.Join(r.Keywords, "/"), len(r.Hits), len(r.Records), diff)
-	},
-
-	// fields：标题/链接/发布日期/主题，缺字段条数为 0
+	// fields：序列点的期别/指标/数值/口径/来源一项不缺；记录的标题/链接一项不缺
 	"fields": func(r Result) (bool, string) {
-		if len(r.Records) == 0 {
-			return false, "没有产出可数字段：这一轮没抓到任何案例"
+		if r.Points() == 0 {
+			return false, "没有产出可数字段"
 		}
 		missing := 0
-		withDate := 0
-		lacking := make([]string, 0, 3)
-		for _, record := range r.Records {
-			if record.Date != "" {
-				withDate++
-			}
-			if record.Title == "" || record.Href == "" || record.Date == "" || record.Topic == "" {
+		for _, point := range r.Series {
+			if point.Period == "" || point.Indicator == "" || point.Unit == "" || point.Source == "" || point.Raw == "" {
 				missing++
-				if len(lacking) < 3 {
-					lacking = append(lacking, record.Title)
-				}
 			}
 		}
-		evidence := fmt.Sprintf("产出 %d 条；带发布日期 %d 条；缺字段 %d 条", len(r.Records), withDate, missing)
-		if missing > 0 {
-			evidence += fmt.Sprintf("；缺的来自：%s", strings.Join(lacking, " / "))
-		}
-		return missing == 0, evidence
-	},
-
-	// no-body：产出字段集合里出现 body/content 即不通过
-	"no-body": func(r Result) (bool, string) {
-		fields := RecordFields()
-		for _, field := range fields {
-			if field == "body" || field == "content" {
-				return false, fmt.Sprintf("产出字段集合：%s；出现正文字段 %s", strings.Join(fields, " / "), field)
+		for _, record := range r.Records {
+			if record.Title == "" || record.Href == "" {
+				missing++
 			}
 		}
-		return true, fmt.Sprintf("产出字段集合：%s；无 body / content", strings.Join(fields, " / "))
+		return missing == 0, fmt.Sprintf("共 %d 条产出（记录 %d、序列点 %d）；缺字段的 %d 条",
+			r.Points(), len(r.Records), len(r.Series), missing)
+	},
+
+	// provenance：来源标注要与配方声明的串一致；漏写链路（只写一手来源）单独数出来
+	"provenance": func(r Result) (bool, string) {
+		if len(r.Series) == 0 {
+			return false, "没有序列点可核来源"
+		}
+		if r.ExpectSource == "" {
+			return false, "配方没有声明来源串：verify.json 的 source 缺省，工具不替它认"
+		}
+		bad, shortened := 0, 0
+		for _, point := range r.Series {
+			if point.Source != r.ExpectSource {
+				bad++
+			}
+			// 期望串写明转载链路时，只写一手来源算漏写——二手源不能当一手源用
+			if strings.Contains(r.ExpectSource, "转载") && !strings.Contains(point.Source, "转载") {
+				shortened++
+			}
+		}
+		return bad == 0, fmt.Sprintf("来源标注与声明的「%s」一致 %d/%d；不一致 %d 个，其中漏写转载链路 %d 个",
+			r.ExpectSource, len(r.Series)-bad, len(r.Series), bad, shortened)
+	},
+
+	// coverage：抓取型配方的产出条数不为零
+	"coverage": func(r Result) (bool, string) {
+		return len(r.Records) > 0, fmt.Sprintf("产出记录 %d 条；序列点 %d 个",
+			len(r.Records), len(r.Series))
 	},
 }
 
-// RecordFields 是产出记录的字段清单，no-body 与将来的字段核对都读它。
-func RecordFields() []string {
-	return []string{"title", "href", "date", "topic"}
-}
-
-// BlockedCriteria 列出被挡时一律判不通过的标准；未被挡时按采集事实判。
-var blockedCriteria = []string{"url-intact", "coverage", "fields", "series-window", "values-numeric", "provenance"}
-
-// judgeSets 按配方覆盖判定：同一个标准 id 在不同配方下读的字段不同（网页抓取读 Records，接口取数读 Series）。
-// 查找顺序是先配方后通用，配方没登记时才回落到 judges。
-var judgeSets = map[string]map[string]Judge{
-	"nbs-cpi-index":     nbsJudges,
-	"cpi-monthly-index": eastmoneyJudges,
-}
-
-// judgesFor 取某条配方该用的判定表。
-func judgesFor(slug string) map[string]Judge {
-	if set, ok := judgeSets[slug]; ok {
-		return set
-	}
-	return judges
-}
+// BlockedCriteria 列出被挡时一律判不通过的标准：这些标准读的是数据本身，没数据就无从判。
+var blockedCriteria = []string{"series-window", "values-numeric", "fields", "provenance", "coverage"}
 
 // JudgeAll 按契约顺序判每一条，返回顺序与契约一致。
-func JudgeAll(criteria []string, result Result, slug string) []Judgment {
-	set := judgesFor(slug)
+func JudgeAll(criteria []string, result Result) []Judgment {
 	judgments := make([]Judgment, 0, len(criteria))
 	for _, criterion := range criteria {
-		judge, known := set[criterion]
+		judge, known := judges[criterion]
 		if !known {
 			judgments = append(judgments, Judgment{
 				Criterion: criterion,
@@ -148,8 +143,11 @@ func JudgeAll(criteria []string, result Result, slug string) []Judgment {
 			continue
 		}
 		if result.Blocked && isBlockedCriterion(criterion) {
-			passed, evidence := blockedJudge(criterion)(result)
-			judgments = append(judgments, Judgment{Criterion: criterion, Passed: passed, Evidence: evidence})
+			judgments = append(judgments, Judgment{
+				Criterion: criterion,
+				Passed:    false,
+				Evidence:  fmt.Sprintf("%s；这一轮没有产出可判 %s，属环境抖动不是能力缺陷", result.BlockedEvidence(), criterion),
+			})
 			continue
 		}
 		passed, evidence := judge(result)
@@ -165,4 +163,47 @@ func isBlockedCriterion(criterion string) bool {
 		}
 	}
 	return false
+}
+
+func firstPeriod(points []SeriesPoint) string {
+	if len(points) == 0 {
+		return "—"
+	}
+	return points[0].Period
+}
+
+func lastPeriod(points []SeriesPoint) string {
+	if len(points) == 0 {
+		return "—"
+	}
+	return points[len(points)-1].Period
+}
+
+// missingMonths 检查最近 window 个月里缺哪些期别（按最后一点往前推）。
+func missingMonths(points []SeriesPoint, window int) []string {
+	if len(points) == 0 {
+		return nil
+	}
+	seen := make(map[string]struct{}, len(points))
+	for _, point := range points {
+		seen[point.Period] = struct{}{}
+	}
+	last := points[len(points)-1].Period
+	year, month := 0, 0
+	if _, err := fmt.Sscanf(last, "%d-%d", &year, &month); err != nil {
+		return []string{last}
+	}
+	missing := make([]string, 0, window)
+	for i := 0; i < window; i++ {
+		key := fmt.Sprintf("%04d-%02d", year, month)
+		if _, ok := seen[key]; !ok {
+			missing = append(missing, key)
+		}
+		month--
+		if month == 0 {
+			month = 12
+			year--
+		}
+	}
+	return missing
 }

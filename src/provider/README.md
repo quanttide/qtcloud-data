@@ -18,6 +18,7 @@
 验证配方是量潮数据云（qtcloud-data）的活，不是人勾出来的（2026-12-09 定）。qtdata 只存证与公布：认领是企业侧动作，结论由跑过一遍的验证方用机器令牌写回。
 
 - 验收标准从 qtdata 的 `GET /content` 取（`recipes[].acceptance[].id`），代码里不写死标准文字与 id；契约新增了标准而验证方没实现，判「未实现」并写回 `passed:false`，不静默跳过。
+- **元工具边界**：本服务不内置任何一条配方的取数实现。取数入口与判定参数由档案目录 `<PROFILE_DIR>/<slug>/verify.json` 声明（`collect` 命令、`window` 窗口、`source` 来源串），按声明执行脚本、按参数判标准。加一条配方只改档案仓与货架，本服务零改动。
 - 一轮验证做四件事：取契约 → 真跑一遍采集 → 打成交付包 → 逐条 `PUT /api/v1/qtdata/recipe-claims/{id}/acceptance`。
 - **交付单元是 Recipe + Dataset 成对**：一次验证打一个 zip（`<slug>-<UTC 时间>.zip`），内含 `contract.json`（契约原文，对方照着复核）、`dataset.json`（本次采到的记录）、`manifest.json`（每文件 sha256 与判定结论）。没通过也打包，同名不覆盖。
 - 交付包落两处：`<DELIVERY_DIR>/<slug>-<UTC>.zip` 留每轮历史，`<DELIVERY_DIR>/<slug>/` 放 `contract.json` / `dataset.json` / `manifest.json` 三份原文并覆盖上一轮。后者就是档案仓按配方 slug 收定稿的位置——把 `DELIVERY_DIR` 指到档案目录，交付即直接落库，不另存一套。

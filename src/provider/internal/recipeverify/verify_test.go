@@ -12,11 +12,32 @@ import (
 	"testing"
 )
 
-// stubCollector 让编排测试不碰外网：直接给一轮采集事实。
-type stubCollector struct{ result Result }
+// withScriptRecipe 造一个临时档案目录，用 cat 把固定产出当取数入口跑：
+// 编排测试因此走的是真路径——读 verify.json、执行脚本、解析 stdout。
+func withScriptRecipe(t *testing.T, output string) {
+	t.Helper()
+	root := t.TempDir()
+	slugDir := filepath.Join(root, "test-recipe")
+	if err := os.MkdirAll(slugDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	spec := `{"collect":["cat","out.json"],"window":2,"source":"测试来源"}`
+	if err := os.WriteFile(filepath.Join(slugDir, "verify.json"), []byte(spec), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(slugDir, "out.json"), []byte(output), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PROFILE_DIR", root)
+}
 
-func (s stubCollector) Collect(context.Context, Fetcher, []string) (Result, error) {
-	return s.result, nil
+// scriptOutput 造一段符合约定的取数产出。
+func scriptOutput(periods ...string) string {
+	points := make([]string, 0, len(periods))
+	for _, period := range periods {
+		points = append(points, `{"period":"`+period+`","indicator":"测试指标","value":100.6,"unit":"上年同月=100","source":"测试来源","raw":"100.6"}`)
+	}
+	return `{"series":[` + strings.Join(points, ",") + `]}`
 }
 
 type recordedMark struct {
@@ -71,25 +92,12 @@ func withTempStores(t *testing.T) (deliveryDir, catalogDir string) {
 	return deliveryDir, catalogDir
 }
 
-func withStubCollector(t *testing.T, result Result) {
-	t.Helper()
-	original := collectors["test-recipe"]
-	collectors["test-recipe"] = stubCollector{result: result}
-	t.Cleanup(func() {
-		if original == nil {
-			delete(collectors, "test-recipe")
-			return
-		}
-		collectors["test-recipe"] = original
-	})
-}
-
 func TestVerifyWritesEveryCriterionInContractOrder(t *testing.T) {
 	var marks []recordedMark
 	server := fakeProvider(t, `{"claims":[{"claim":{"id":"claim-1","recipe":"test-recipe"},"verified":false,"progress":"0/2"}]}`, &marks)
 	defer server.Close()
 	withTempStores(t)
-	withStubCollector(t, healthyResult())
+	withScriptRecipe(t, scriptOutput("2026-10", "2026-11"))
 
 	report, err := Verify(context.Background(), NewClient(server.URL, "machine-token"), NewFetcher(), Options{Slug: "test-recipe"})
 	if err != nil {
@@ -128,9 +136,8 @@ func TestVerifyWritesFailuresToo(t *testing.T) {
 	defer server.Close()
 
 	withTempStores(t)
-	broken := healthyResult()
-	broken.Records[0].Date = ""
-	withStubCollector(t, broken)
+	// 缺口径字段：fields 要判不通过，且不通过也要写回
+	withScriptRecipe(t, `{"series":[{"period":"2026-11","indicator":"测试指标","value":100.6,"unit":"","source":"测试来源","raw":"100.6"}]}`)
 
 	report, err := Verify(context.Background(), NewClient(server.URL, "tok"), NewFetcher(), Options{Slug: "test-recipe"})
 	if err != nil {
@@ -140,7 +147,7 @@ func TestVerifyWritesFailuresToo(t *testing.T) {
 		t.Fatalf("不通过也要写回，实际写回 %d 条", len(marks))
 	}
 	if marks[1].Mark.Passed {
-		t.Error("缺发布日期时 fields 要写 passed=false")
+		t.Error("缺口径字段时 fields 要写 passed=false")
 	}
 	if !strings.Contains(marks[1].Mark.Evidence, "缺字段") {
 		t.Errorf("不通过也要带证据，实际 %q", marks[1].Mark.Evidence)
@@ -154,7 +161,7 @@ func TestVerifySkipsWhenNoClaim(t *testing.T) {
 	var marks []recordedMark
 	server := fakeProvider(t, `{"claims":[]}`, &marks)
 	defer server.Close()
-	withStubCollector(t, healthyResult())
+	withScriptRecipe(t, scriptOutput("2026-10", "2026-11"))
 
 	report, err := Verify(context.Background(), NewClient(server.URL, "tok"), NewFetcher(), Options{Slug: "test-recipe"})
 	if err != nil {
@@ -172,7 +179,7 @@ func TestVerifyDryRunDoesNotWrite(t *testing.T) {
 	var marks []recordedMark
 	server := fakeProvider(t, `{"claims":[{"claim":{"id":"claim-2","recipe":"test-recipe"},"verified":false,"progress":"0/2"}]}`, &marks)
 	defer server.Close()
-	withStubCollector(t, healthyResult())
+	withScriptRecipe(t, scriptOutput("2026-10", "2026-11"))
 
 	report, err := Verify(context.Background(), NewClient(server.URL, "tok"), NewFetcher(), Options{
 		Slug: "test-recipe", DryRun: true,
@@ -205,7 +212,7 @@ func TestVerifyRejectsUnknownCriterionAsNotImplemented(t *testing.T) {
 	server := httptest.NewServer(mux)
 	defer server.Close()
 	withTempStores(t)
-	withStubCollector(t, healthyResult())
+	withScriptRecipe(t, scriptOutput("2026-10", "2026-11"))
 
 	if _, err := Verify(context.Background(), NewClient(server.URL, "tok"), NewFetcher(), Options{Slug: "test-recipe"}); err != nil {
 		t.Fatalf("契约新增标准不算跑批失败: %v", err)

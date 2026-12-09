@@ -22,8 +22,8 @@ func sampleContract() RecipeContract {
 
 func TestPackageWritesRecipeAndDataset(t *testing.T) {
 	now := time.Date(2026, 12, 9, 10, 52, 0, 0, time.UTC)
-	result := healthyResult()
-	judgments := JudgeAll([]string{"reachable", "no-body"}, result, "")
+	result := healthySeries()
+	judgments := JudgeAll([]string{"reachable", "fields"}, result)
 
 	bundle, err := Package(sampleContract(), result, judgments, now, t.TempDir())
 	if err != nil {
@@ -47,11 +47,11 @@ func TestPackageWritesRecipeAndDataset(t *testing.T) {
 	}
 
 	dataset := readZipJSON[Dataset](t, reader, "dataset.json")
-	if dataset.Count != 3 || len(dataset.Records) != 3 {
-		t.Errorf("dataset 要带本次采到的 3 条，实际 %d 条", dataset.Count)
+	if dataset.Count != 12 || len(dataset.Series) != 12 {
+		t.Errorf("dataset 要带本次采到的 12 个序列点，实际 count=%d series=%d", dataset.Count, len(dataset.Series))
 	}
-	if dataset.Records[0].Topic == "" || dataset.Records[0].Date == "" {
-		t.Error("dataset 记录要带主题与发布日期")
+	if dataset.Series[0].Source == "" || dataset.Series[0].Raw == "" {
+		t.Error("dataset 序列点要带来源与原始值")
 	}
 
 	recipe := readZipJSON[struct {
@@ -79,7 +79,7 @@ func TestBundleArtifactTypeFollowsVerdict(t *testing.T) {
 	now := time.Date(2026, 12, 9, 10, 52, 0, 0, time.UTC)
 	dir := t.TempDir()
 
-	passing, err := Package(sampleContract(), healthyResult(), JudgeAll([]string{"reachable", "no-body"}, healthyResult(), ""), now, dir)
+	passing, err := Package(sampleContract(), healthySeries(), JudgeAll([]string{"reachable", "fields"}, healthySeries()), now, dir)
 	if err != nil {
 		t.Fatalf("打包失败: %v", err)
 	}
@@ -87,10 +87,11 @@ func TestBundleArtifactTypeFollowsVerdict(t *testing.T) {
 		t.Errorf("五条全通过算交付，实际 %s", passing.ArtifactType())
 	}
 
-	blocked := healthyResult()
-	blocked.CN = Probe{Status: 567}
-	blocked.Entries, blocked.Hits, blocked.Records = nil, nil, nil
-	failing, err := Package(sampleContract(), blocked, JudgeAll([]string{"reachable", "no-body"}, blocked, ""), now.Add(time.Hour), dir)
+	blocked := healthySeries()
+	blocked.Series = nil
+	blocked.Blocked = true
+	blocked.BlockedWhy = "取数入口返回 403"
+	failing, err := Package(sampleContract(), blocked, JudgeAll([]string{"reachable", "fields"}, blocked), now.Add(time.Hour), dir)
 	if err != nil {
 		t.Fatalf("打包失败: %v", err)
 	}

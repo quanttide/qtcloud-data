@@ -11,9 +11,9 @@ func TestListAndReadBundle(t *testing.T) {
 	deliveryDir := t.TempDir()
 	catalogDir := t.TempDir()
 	now := time.Date(2026, 12, 9, 11, 30, 0, 0, time.UTC)
-	result := healthyResult()
+	result := healthySeries()
 
-	bundle, err := Package(sampleContract(), result, JudgeAll([]string{"reachable", "no-body"}, result, ""), now, deliveryDir)
+	bundle, err := Package(sampleContract(), result, JudgeAll([]string{"reachable", "fields"}, result), now, deliveryDir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -29,7 +29,7 @@ func TestListAndReadBundle(t *testing.T) {
 		t.Fatalf("应有一条交付包，实际 %d", len(list))
 	}
 	summary := list[0]
-	if summary.Recipe != "market-management" || summary.Progress != "2/2" || summary.Count != 3 {
+	if summary.Recipe != "market-management" || summary.Progress != "2/2" || summary.Count != 12 {
 		t.Errorf("摘要字段不全: %+v", summary)
 	}
 	if summary.ArtifactType != ArtifactFinalDelivery {
@@ -44,8 +44,8 @@ func TestListAndReadBundle(t *testing.T) {
 	if err := json.Unmarshal(content.Dataset, &dataset); err != nil {
 		t.Fatalf("dataset 读不出: %v", err)
 	}
-	if len(dataset.Records) != 3 {
-		t.Errorf("包里的数据要能读回来，实际 %d 条", len(dataset.Records))
+	if len(dataset.Series) != 12 {
+		t.Errorf("包里的数据要能读回来，实际 %d 个序列点", len(dataset.Series))
 	}
 	var manifest Manifest
 	if err := json.Unmarshal(content.Manifest, &manifest); err != nil {
