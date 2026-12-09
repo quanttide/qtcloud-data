@@ -142,14 +142,6 @@
   color: #3d4452;
 }
 
-.liteSteps {
-  margin: 14px 0 0;
-  padding-left: 20px;
-  font-size: 14px;
-  line-height: 1.8;
-  color: #3d4452;
-}
-
 .liteBack {
   display: inline-block;
   margin-bottom: 10px;
@@ -243,111 +235,93 @@
   font-size: 13px;
 }
 
-/* 契约：字段一行一块 */
-.liteField {
-  background: #fff;
-  border: 1px solid #e4e7ee;
-  border-radius: 12px;
-  padding: 12px 14px;
-}
-
-.liteFieldHead {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 4px;
-}
-
-.liteFieldHead code {
-  font-size: 14px;
-  font-weight: 700;
-  color: #10356b;
-}
-
-.liteType {
-  font-size: 12px;
-  color: #5b6472;
-  background: #f1f3f8;
-  border-radius: 6px;
-  padding: 1px 7px;
-}
-
-.liteField p {
-  font-size: 14px;
-  line-height: 1.7;
-  color: #3d4452;
-}
-
-.liteField .liteMeta {
-  font-size: 13px;
-  color: #5b6472;
-}
-
-/* 蓝图：一条竖链，一屏一步 */
-.liteFlow {
+/* 数据流：流程图——节点 + 连接器（箭头与数据名） */
+.flow {
   list-style: none;
   margin: 0;
-  padding: 0 0 0 18px;
-  border-left: 2px solid #d7e3f7;
+  padding: 0;
 }
 
-.liteFlowStep {
-  position: relative;
-  padding: 0 0 18px 14px;
+.flowStep {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
-.liteFlowStep::before {
-  content: '';
-  position: absolute;
-  left: -23px;
-  top: 4px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #10356b;
+.flowNode {
+  width: 100%;
+  background: #fff;
+  border: 1px solid #c9d8f0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  box-shadow: 0 1px 2px rgba(16, 53, 107, 0.06);
 }
 
-.liteFlowHead {
+.flowNodeHead {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 15px;
   font-weight: 800;
-  color: #1f2430;
+  color: #10356b;
 }
 
-.liteFlowIndex {
+.flowIndex {
+  flex: none;
+  width: 20px;
+  height: 20px;
   font-size: 12px;
-  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
   color: #fff;
   background: #10356b;
-  border-radius: 999px;
-  padding: 1px 8px;
+  border-radius: 50%;
 }
 
-.liteFlowData {
-  margin: 6px 0;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+.flowDesc {
+  margin: 6px 0 0;
   font-size: 13px;
-  color: #10356b;
-  background: #eef3fb;
-  border-radius: 6px;
-  padding: 3px 8px;
-  display: inline-block;
-}
-
-.liteFlowStep p {
-  font-size: 14px;
   line-height: 1.7;
   color: #3d4452;
 }
 
-.liteFlowStep .liteMeta {
-  font-size: 13px;
+.flowExpect {
+  margin: 4px 0 0;
+  font-size: 12px;
   color: #5b6472;
 }
 
-/* 内部缺口：不挡上架，另标一色 */
-.liteGapInner {
-  color: #5b6472;
+.flowLink {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 0;
 }
+
+.flowData {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  color: #10356b;
+  background: #eef3fb;
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+
+.flowArrow {
+  width: 2px;
+  height: 18px;
+  margin-top: 2px;
+  background: #10356b;
+  position: relative;
+}
+
+.flowArrow::after {
+  content: '';
+  position: absolute;
+  left: -4px;
+  bottom: -1px;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 7px solid #10356b;
+}
+

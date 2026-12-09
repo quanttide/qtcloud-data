@@ -3,6 +3,9 @@
  *
  * 步骤执行语义按 handbook：列表顺序即串行顺序，depends 优先于列表顺序，
  * from/to 是数据流的输入与输出。蓝图 MUST 引用一份已存在的契约。
+ *
+ * 作业步骤不再是配方自己的字段：人怎么干就写进对应蓝图步骤的 description，
+ * 一条配方只有数据流一种步骤，货架要的步骤文本由蓝图按执行次序导出。
  */
 
 export interface BlueprintStep {
@@ -38,21 +41,24 @@ export const blueprints: Blueprint[] = [
     steps: [
       {
         name: '可达性探测',
-        description: '国际站不可达则改走中国站；带上浏览器 User-Agent，默认 UA 被拒。',
+        description:
+          '国际站 www.mckinsey.com 直连与代理均超时，改走中国站 www.mckinsey.com.cn；必须带浏览器 User-Agent，默认 UA 被 567 拒绝。',
         expectation: '拿到一个能返回 200 的站点入口',
         from: 'site',
         to: 'entry_url',
       },
       {
         name: '列表抓取',
-        description: '/insights 列表页为 WordPress 结构，从标题链接提取条目，URL 原样保留。',
+        description:
+          '定位 /insights 列表页（WordPress 结构），从标题链接提取条目，URL 为 percent-encoded，原样保留。',
         expectation: '列表页上的全部条目，一条不漏',
         from: 'entry_url',
         to: 'raw_items',
       },
       {
         name: '主题筛选',
-        description: '按关键词命中的主题过滤，不命中的条目丢弃。',
+        description:
+          '按品牌、营销、消费、增长、客户、体验等关键词过滤主题，不命中的条目丢弃，24 条命中 6 条。',
         expectation: '命中条目带 theme 字段',
         from: 'raw_items',
         to: 'matched_items',
@@ -60,7 +66,8 @@ export const blueprints: Blueprint[] = [
       },
       {
         name: '详情补元数据',
-        description: '进详情页取发布日期，与列表字段合并成案例记录；不复制正文。',
+        description:
+          '进详情页取发布日期与主题（日期字段模式待实施补充），与列表字段合并成案例记录；结构化为 JSON 元数据，不复制正文。',
         expectation: '每条案例记录字段齐全，取不到的留空',
         from: 'matched_items',
         to: 'case_records',

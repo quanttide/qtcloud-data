@@ -33,11 +33,11 @@ describe('上架页', () => {
     )
   })
 
-  it('没契约的挡上架，没蓝图的只记内部缺口', () => {
-    const { container } = renderShelf()
+  it('没契约、没蓝图都记一条挡项', () => {
+    renderShelf()
 
     expect(screen.getAllByText('缺契约：客户靠契约验收交付结构')).toHaveLength(3)
-    expect(container.querySelectorAll('.liteGapInner li')).toHaveLength(3)
+    expect(screen.getAllByText('缺蓝图：没有可跑的数据流，货架导不出步骤')).toHaveLength(3)
   })
 
   it('载荷只带货架字段，契约转成按字段名为键的 map', () => {
@@ -47,6 +47,7 @@ describe('上架页', () => {
     expect(payload).toContain('"belongsTo": "market-management 营销管理"')
     expect(payload).toContain('"name": "mckinsey-marketing-case"')
     expect(payload).toContain('"body_copied"')
+    expect(payload).toContain('"可达性探测：')
     expect(payload).not.toContain('direction')
     expect(payload).not.toContain('source')
     expect(payload).not.toContain('mckinsey-case-collection')

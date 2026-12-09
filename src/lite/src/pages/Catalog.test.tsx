@@ -56,25 +56,43 @@ describe('清单页', () => {
 })
 
 describe('配方详情页', () => {
-  it('三段分开：交付结构、数据流、作业步骤', () => {
+  it('两段分开：交付结构、数据流；配方上不再单列作业步骤', () => {
     const { container } = renderDetail('mckinsey-marketing-cases')
 
     const headings = screen.getAllByRole('heading', { level: 2 })
-    expect(headings.map((h) => h.textContent)).toEqual(['交付结构', '数据流', '作业步骤'])
-    expect(container.querySelector('.liteSteps')?.querySelectorAll('li')).toHaveLength(6)
+    expect(headings.map((h) => h.textContent)).toEqual(['交付结构', '数据流'])
+    expect(container.querySelector('.liteSteps')).toBeNull()
   })
 
-  it('契约与蓝图各自链到自己的页', () => {
-    renderDetail('mckinsey-marketing-cases')
+  it('契约与蓝图都在本页，不跳别的页', () => {
+    const { container } = renderDetail('mckinsey-marketing-cases')
 
-    expect(screen.getByRole('link', { name: /^mckinsey-marketing-case/ })).toHaveAttribute(
-      'href',
-      '/contracts/mckinsey-marketing-case',
-    )
-    expect(screen.getByRole('link', { name: /^mckinsey-case-collection/ })).toHaveAttribute(
-      'href',
-      '/blueprints/mckinsey-case-collection',
-    )
+    expect(screen.getByRole('heading', { name: 'mckinsey-marketing-case' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'mckinsey-case-collection' })).toBeInTheDocument()
+    expect(container.querySelectorAll('a[href^="/contracts"], a[href^="/blueprints"]')).toHaveLength(0)
+  })
+
+  it('字段用表格：输入一张、输出一张，列头分约束与承诺', () => {
+    const { container } = renderDetail('mckinsey-marketing-cases')
+
+    const tables = container.querySelectorAll('table')
+    expect(tables).toHaveLength(2)
+    expect(tables[0].getAttribute('aria-label')).toBe('输入')
+    expect(tables[1].getAttribute('aria-label')).toBe('输出')
+    expect(tables[0].textContent).toContain('约束')
+    expect(tables[1].textContent).toContain('承诺')
+    expect(tables[0].querySelectorAll('tbody tr')).toHaveLength(2)
+    expect(tables[1].querySelectorAll('tbody tr')).toHaveLength(5)
+    expect(tables[1].textContent).toContain('品牌 / 营销 / 消费 / 增长 / 客户 / 体验')
+  })
+
+  it('数据流画成流程：四节点、三道连接器带数据名', () => {
+    const { container } = renderDetail('mckinsey-marketing-cases')
+
+    expect(container.querySelectorAll('.flowStep')).toHaveLength(4)
+    expect(container.querySelectorAll('.flowLink')).toHaveLength(3)
+    const links = [...container.querySelectorAll('.flowData')].map((node) => node.textContent)
+    expect(links).toEqual(['entry_url', 'raw_items', 'matched_items'])
   })
 
   it('没契约没蓝图的配方如实说缺，不补白', () => {

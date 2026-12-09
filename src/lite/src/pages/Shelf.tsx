@@ -9,11 +9,11 @@ export default function Shelf() {
     <section className="litePage">
       <h1>上架</h1>
       <p className="liteNote">
-        一条配方拆成三样交：配方本身、交付结构（契约）、跑法（蓝图）。货架只摆前两样——蓝图是内部实现面，不上架。
+        一条配方交两样：配方本身（含摘要）与交付结构（契约）。货架要的步骤文本由蓝图按执行次序导出，蓝图本身不上架。
       </p>
 
       <ul className="liteList">
-        {rows.map(({ recipe, payload, blocking, internal }) => (
+        {rows.map(({ recipe, payload, blocking }) => (
           <li key={recipe.slug} className="liteItem">
             <p className="liteTag">{payload.belongsTo}</p>
             <h3>{payload.name}</h3>
@@ -31,15 +31,7 @@ export default function Shelf() {
               </ul>
             )}
 
-            {internal.length > 0 && (
-              <ul className="liteGap liteGapInner">
-                {internal.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            )}
-
-            <details className="litePayload">
+            <details className="litePayload" open>
               <summary>交给货架的载荷</summary>
               <pre>{JSON.stringify(payload, null, 2)}</pre>
             </details>
