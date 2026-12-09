@@ -42,8 +42,8 @@ func TestPackageWritesRecipeAndDataset(t *testing.T) {
 	for _, file := range reader.File {
 		names = append(names, file.Name)
 	}
-	if len(names) != 3 || names[0] != "recipe.json" || names[1] != "dataset.json" || names[2] != "manifest.json" {
-		t.Fatalf("包内应有 recipe/dataset/manifest 三个文件，实际 %v", names)
+	if len(names) != 3 || names[0] != "contract.json" || names[1] != "dataset.json" || names[2] != "manifest.json" {
+		t.Fatalf("包内应有 contract/dataset/manifest 三个文件，实际 %v", names)
 	}
 
 	dataset := readZipJSON[Dataset](t, reader, "dataset.json")
@@ -56,9 +56,9 @@ func TestPackageWritesRecipeAndDataset(t *testing.T) {
 
 	recipe := readZipJSON[struct {
 		Recipe RecipeContract `json:"recipe"`
-	}](t, reader, "recipe.json")
+	}](t, reader, "contract.json")
 	if len(recipe.Recipe.Acceptance) != 2 || recipe.Recipe.Acceptance[0].Standard != "能采到" {
-		t.Error("recipe.json 要带契约原文，对方要照着复核")
+		t.Error("contract.json 要带契约原文，对方要照着复核")
 	}
 
 	manifest := readZipJSON[Manifest](t, reader, "manifest.json")

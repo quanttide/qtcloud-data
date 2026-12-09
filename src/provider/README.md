@@ -11,7 +11,7 @@
 - `GET /process/jobs`：返回 Provider 侧执行记录。
 - `GET /process/jobs/{id}`：返回单条执行记录、输入输出和 step 详情。
 - `GET /recipe-bundles`：交付包列表（配方、采集时间、条数、判定进度、artifact_type），Studio 的「配方数据」页读它。
-- `GET /recipe-bundles/{name}`：包内 `recipe.json` / `dataset.json` / `manifest.json` 原文，供人工逐条校验。
+- `GET /recipe-bundles/{name}`：包内 `contract.json` / `dataset.json` / `manifest.json` 原文，供人工逐条校验。
 
 ## 配方验证任务
 
@@ -19,8 +19,8 @@
 
 - 验收标准从 qtdata 的 `GET /content` 取（`recipes[].acceptance[].id`），代码里不写死标准文字与 id；契约新增了标准而验证方没实现，判「未实现」并写回 `passed:false`，不静默跳过。
 - 一轮验证做四件事：取契约 → 真跑一遍采集 → 打成交付包 → 逐条 `PUT /api/v1/qtdata/recipe-claims/{id}/acceptance`。
-- **交付单元是 Recipe + Dataset 成对**：一次验证打一个 zip（`<slug>-<UTC 时间>.zip`），内含 `recipe.json`（契约原文，对方照着复核）、`dataset.json`（本次采到的记录）、`manifest.json`（每文件 sha256 与判定结论）。没通过也打包，同名不覆盖。
-- 交付包落两处：`<DELIVERY_DIR>/<slug>-<UTC>.zip` 留每轮历史，`<DELIVERY_DIR>/<slug>/` 放 `recipe.json` / `dataset.json` / `manifest.json` 三份原文并覆盖上一轮。后者就是档案仓按配方 slug 收定稿的位置——把 `DELIVERY_DIR` 指到档案目录，交付即直接落库，不另存一套。
+- **交付单元是 Recipe + Dataset 成对**：一次验证打一个 zip（`<slug>-<UTC 时间>.zip`），内含 `contract.json`（契约原文，对方照着复核）、`dataset.json`（本次采到的记录）、`manifest.json`（每文件 sha256 与判定结论）。没通过也打包，同名不覆盖。
+- 交付包落两处：`<DELIVERY_DIR>/<slug>-<UTC>.zip` 留每轮历史，`<DELIVERY_DIR>/<slug>/` 放 `contract.json` / `dataset.json` / `manifest.json` 三份原文并覆盖上一轮。后者就是档案仓按配方 slug 收定稿的位置——把 `DELIVERY_DIR` 指到档案目录，交付即直接落库，不另存一套。
 - 交付包登记进 catalog 的 `registry.json`（`CATALOG_DIR` 或 `DATA_ROOT/catalog`），`recipe` 字段绑配方，`source` 记认领，`artifact_type` 五条全通过为 `final_delivery`、否则 `pre_review`。catalog 口径与 CLI 的 `catalog add --recipe` 共用，改字段两边一起改。
 - 判定不通过也写回，`evidence` 必填；被 WAF 安全验证页挡住（567）时记成「被挡」，与能力缺陷分开写。
 - 没有认领就不验：验证方不代造认领记录。

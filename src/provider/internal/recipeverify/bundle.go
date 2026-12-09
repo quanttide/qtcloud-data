@@ -3,7 +3,7 @@ package recipeverify
 // 打包：一次验证的产出打成一个交付包——Recipe 与 Dataset 成对。
 //
 // 交付单元就是这两样：一条配方（含契约原文，对方可照着复跑）加本次采到的数据。
-// 包里三个文件：recipe.json（契约快照）、dataset.json（案例记录）、manifest.json（校验和与判定结论）。
+// 包里三个文件：contract.json（契约快照）、dataset.json（案例记录）、manifest.json（校验和与判定结论）。
 // 打包与通过与否无关：没通过的也要留下来，才能看差在哪；能不能交付由 catalog 的 artifact_type 标。
 
 import (
@@ -19,7 +19,7 @@ import (
 
 // 交付包内固定三个文件名。
 const (
-	bundleRecipeFile   = "recipe.json"
+	bundleContractFile = "contract.json"
 	bundleDatasetFile  = "dataset.json"
 	bundleManifestFile = "manifest.json"
 )
@@ -130,7 +130,7 @@ func Package(recipe RecipeContract, result Result, judgments []Judgment, now tim
 		GeneratedAt: now.UTC().Format(time.RFC3339),
 		Progress:    fmt.Sprintf("%d/%d", passed, len(judgments)),
 		Files: []BundleFile{
-			checksum(bundleRecipeFile, recipeJSON),
+			checksum(bundleContractFile, recipeJSON),
 			checksum(bundleDatasetFile, datasetJSON),
 		},
 		Judgments: judgments,
@@ -141,7 +141,7 @@ func Package(recipe RecipeContract, result Result, judgments []Judgment, now tim
 	}
 
 	files := map[string][]byte{
-		bundleRecipeFile:   recipeJSON,
+		bundleContractFile: recipeJSON,
 		bundleDatasetFile:  datasetJSON,
 		bundleManifestFile: manifestJSON,
 	}
@@ -183,7 +183,7 @@ func writeBundleDir(dir string, files map[string][]byte) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("创建配方目录失败: %w", err)
 	}
-	for _, name := range []string{bundleRecipeFile, bundleDatasetFile, bundleManifestFile} {
+	for _, name := range []string{bundleContractFile, bundleDatasetFile, bundleManifestFile} {
 		if err := os.WriteFile(filepath.Join(dir, name), files[name], 0o644); err != nil {
 			return fmt.Errorf("写入 %s 失败: %w", name, err)
 		}
@@ -200,7 +200,7 @@ func writeZip(path string, files map[string][]byte) error {
 
 	writer := zip.NewWriter(file)
 	// 固定写入顺序：recipe → dataset → manifest，便于比对校验和
-	for _, name := range []string{bundleRecipeFile, bundleDatasetFile, bundleManifestFile} {
+	for _, name := range []string{bundleContractFile, bundleDatasetFile, bundleManifestFile} {
 		entry, err := writer.Create(name)
 		if err != nil {
 			return err

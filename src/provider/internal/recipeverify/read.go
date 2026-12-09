@@ -119,7 +119,7 @@ func ReadBundle(deliveryDir, name string) (BundleContent, error) {
 		}
 		opened.Close()
 		switch file.Name {
-		case bundleRecipeFile:
+		case bundleContractFile:
 			content.Recipe = raw
 		case bundleDatasetFile:
 			content.Dataset = raw
