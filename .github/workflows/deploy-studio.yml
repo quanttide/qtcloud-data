@@ -40,7 +40,10 @@ jobs:
         run: |
           cd src/studio
           test -s assets/data/recipes.json
-          flutter build web --dart-define=APP_VERSION=${GITHUB_REF_NAME#studio/}
+          # 后端基址构建期注入（仓库变量 PROVIDER_URL）；配了就读接口，没配读 assets/data 快照
+          flutter build web \
+            --dart-define=APP_VERSION=${GITHUB_REF_NAME#studio/} \
+            --dart-define=PROVIDER_URL=${{ vars.PROVIDER_URL }}
 
       - uses: manyuanrong/setup-ossutil@v3.0
         with:
