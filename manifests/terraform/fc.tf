@@ -4,12 +4,12 @@
 # 镜像由 .github/workflows/deploy-provider.yml 构建推送，函数本身由该 workflow
 # 的 terraform apply 创建（-target 只带本文件里的资源）。
 #
-# 运行时数据：档案快照打在镜像里（Dockerfile 里拉 profile 仓 → /app/profile），
-# 其余可写数据落 /tmp——FC 容器只有 /tmp 可写，实例回收即失（见 gallery
-# 「FC 无持久化」条）。job store 与 catalog 都属临时盘，不做持久化承诺。
+# 运行时数据分两处：
+#   - 档案快照打在镜像里（Dockerfile 拉 profile 仓 → /app/profile），只读；
+#   - job 记录走对象存储（store 驱动 oss，桶 = <应用>-provider），实例回收不丢。
+# 其余可写数据（pipeline 工作目录等）落 /tmp——FC 容器只有 /tmp 可写，属临时盘。
 #
-# 环境变量沿用 provider 现状（PORT / JOB_STORE_PATH / CATALOG_DIR / DELIVERY_DIR /
-# PROFILE_DIR），与「环境变量前缀 <应用>_」的命名规范不一致，属既有实现，此处不改名。
+# 环境变量前缀 <应用>_ = QTCLOUD_DATA_；OSS 凭证用组织统一的 QTCLOUD_OSS_ 前缀。
 # ============================================================
 
 # FC 默认角色：允许 FC 服务挂载弹性网卡访问 VPC（应用级）
@@ -32,6 +32,17 @@ resource "alicloud_ram_role_policy_attachment" "fc_vpc" {
   role_name   = alicloud_ram_role.fc.role_name
 }
 
+# job 记录的持久化桶（私有）：容器重建后 job 仍在，store 驱动 oss 的桶名来自这里
+resource "alicloud_oss_bucket" "provider" {
+  bucket = var.oss_data_bucket
+  acl    = "private"
+
+  tags = {
+    project     = var.project
+    environment = var.environment
+  }
+}
+
 # 函数计算（FC 3.0）：custom-container 容器镜像，端口与 provider 默认监听一致
 resource "alicloud_fcv3_function" "this" {
   function_name   = local.app_name_prefix
@@ -51,11 +62,17 @@ resource "alicloud_fcv3_function" "this" {
   }
 
   environment_variables = {
-    PORT           = "8080"
-    PROFILE_DIR    = "/app/profile"
-    JOB_STORE_PATH = "/tmp/qtcloud-data/provider-jobs.json"
-    CATALOG_DIR    = "/tmp/qtcloud-data/catalog"
-    DELIVERY_DIR   = "/tmp/qtcloud-data/delivery"
+    QTCLOUD_DATA_ADDR               = ":8080"
+    QTCLOUD_DATA_STORE_DRIVER       = "oss"
+    QTCLOUD_DATA_STORE_PATH         = alicloud_oss_bucket.provider.bucket
+    QTCLOUD_DATA_STORE_KEY          = "provider-jobs.json"
+    QTCLOUD_DATA_PROFILE_DIR        = "/app/profile"
+    QTCLOUD_DATA_CATALOG_DIR        = "/tmp/qtcloud-data/catalog"
+    QTCLOUD_DATA_DELIVERY_DIR       = "/tmp/qtcloud-data/delivery"
+    QTCLOUD_DATA_PIPELINE_WORK_ROOT = "/tmp/qtcloud-data/work"
+    QTCLOUD_OSS_ENDPOINT            = var.oss_endpoint
+    QTCLOUD_OSS_ACCESS_KEY_ID       = var.oss_access_key_id
+    QTCLOUD_OSS_ACCESS_KEY_SECRET   = var.oss_access_key_secret
   }
 
   tags = {

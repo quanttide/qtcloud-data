@@ -150,15 +150,15 @@ pipeline:
 Provider 本地 `[Unreleased]` 支持：
 
 - `builtin:copy`：把当前输入复制到当前步骤输出，适合 smoke test 和演示。
-- `python:<script>`：使用 `PYTHON_BIN` 或系统默认 Python 执行脚本。
+- `python:<script>`：使用 `QTCLOUD_DATA_PYTHON_BIN` 或系统默认 Python 执行脚本。
 - `bash:<script>`：使用 `bash` 执行脚本。
 
-脚本资源必须位于 `PIPELINE_SCRIPT_DIR` 下；未设置时使用 Provider 进程当前工作目录。Provider 不执行任意 shell 字符串，避免把 Blueprint 变成开放式命令执行入口。路径校验会解析真实路径，拒绝 symlink/junction 指向允许目录之外。
+脚本资源必须位于 `QTCLOUD_DATA_PIPELINE_SCRIPT_DIR` 下；未设置时使用 Provider 进程当前工作目录。Provider 不执行任意 shell 字符串，避免把 Blueprint 变成开放式命令执行入口。路径校验会解析真实路径，拒绝 symlink/junction 指向允许目录之外。
 
 路径边界：
 
-- `PIPELINE_INPUT_DIR`：设置后，run API 的 `input_path` 必须位于该目录下。
-- `PIPELINE_WORK_ROOT`：设置后，run API 的 `work_dir` 必须位于该目录下；未传 `work_dir` 时默认在该目录下按 job id 创建工作目录；该根目录不存在时 Provider 会自动创建。
+- `QTCLOUD_DATA_PIPELINE_INPUT_DIR`：设置后，run API 的 `input_path` 必须位于该目录下。
+- `QTCLOUD_DATA_PIPELINE_WORK_ROOT`：设置后，run API 的 `work_dir` 必须位于该目录下；未传 `work_dir` 时默认在该目录下按 job id 创建工作目录；该根目录不存在时 Provider 会自动创建。
 - 两个变量未设置时保留本地开发体验，适合只在可信内网或本机演示使用。
 
 ```bash
@@ -167,4 +167,4 @@ curl -X POST http://localhost:8080/blueprints/sample/runs \
   -d '{"customer_id":"demo","input_path":"D:/tmp/raw.csv","work_dir":"D:/tmp/qtcloud-run"}'
 ```
 
-执行结果会写入 Provider job store，可通过 `GET /process/jobs` 查看列表，通过 `GET /process/jobs/{id}` 查看单条详情。Pipeline 某一步失败时，job 会保留已完成步骤和失败步骤的输入、输出、资源与状态。Provider 服务启动时默认从 catalog 下的 `provider-jobs.json` 加载历史记录，路径优先级为 `JOB_STORE_PATH` -> `CATALOG_DIR/provider-jobs.json` -> `DATA_ROOT/catalog/provider-jobs.json` -> `.quanttide/data/catalog/provider-jobs.json`。后续版本再补更多状态类型、日志预览和真实云端传输闭环。
+执行结果会写入 Provider job store，可通过 `GET /process/jobs` 查看列表，通过 `GET /process/jobs/{id}` 查看单条详情。Pipeline 某一步失败时，job 会保留已完成步骤和失败步骤的输入、输出、资源与状态。Provider 服务启动时默认从 catalog 下的 `provider-jobs.json` 加载历史记录，路径优先级为 `QTCLOUD_DATA_STORE_PATH` -> `QTCLOUD_DATA_CATALOG_DIR/provider-jobs.json` -> `QTCLOUD_DATA_ROOT/catalog/provider-jobs.json` -> `.quanttide/data/catalog/provider-jobs.json`。后续版本再补更多状态类型、日志预览和真实云端传输闭环。

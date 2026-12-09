@@ -11,11 +11,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/quanttide/qtcloud-provider/internal/pipeline"
-	"github.com/quanttide/qtcloud-provider/internal/provider"
-	"github.com/quanttide/qtcloud-provider/internal/recipeverify"
-	"github.com/quanttide/qtcloud-provider/internal/specstore"
-	"github.com/quanttide/qtcloud-provider/internal/store"
+	"github.com/quanttide/qtcloud-data-provider/internal/config"
+	"github.com/quanttide/qtcloud-data-provider/internal/pipeline"
+	"github.com/quanttide/qtcloud-data-provider/internal/provider"
+	"github.com/quanttide/qtcloud-data-provider/internal/recipeverify"
+	"github.com/quanttide/qtcloud-data-provider/internal/specstore"
+	"github.com/quanttide/qtcloud-data-provider/internal/store"
 )
 
 type Handler struct {
@@ -81,7 +82,7 @@ func (h *Handler) RunBlueprint(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "customer_id and input_path are required", http.StatusBadRequest)
 		return
 	}
-	if err := validatePathUnderOptionalRoot(body.InputPath, "PIPELINE_INPUT_DIR"); err != nil {
+	if err := validatePathUnderOptionalRoot(body.InputPath, "QTCLOUD_DATA_PIPELINE_INPUT_DIR"); err != nil {
 		http.Error(w, "input_path is outside allowed root", http.StatusBadRequest)
 		return
 	}
@@ -112,7 +113,7 @@ func (h *Handler) RunBlueprint(w http.ResponseWriter, r *http.Request) {
 		StartedAt:  startedAt.Format(time.RFC3339),
 	}
 	if body.WorkDir == "" {
-		workRoot := strings.TrimSpace(os.Getenv("PIPELINE_WORK_ROOT"))
+		workRoot := strings.TrimSpace(config.Load().PipelineWorkRoot)
 		if workRoot == "" {
 			workRoot = filepath.Join(os.TempDir(), "qtcloud-provider")
 		}
@@ -320,7 +321,7 @@ func applyExecutionResult(job *store.JobRecord, result pipeline.ExecutionResult)
 }
 
 func validatePathUnderOptionalRoot(pathValue string, rootEnv string) error {
-	root := strings.TrimSpace(os.Getenv(rootEnv))
+	root := strings.TrimSpace(pipelineRootField(rootEnv))
 	if root == "" {
 		return nil
 	}
@@ -328,8 +329,17 @@ func validatePathUnderOptionalRoot(pathValue string, rootEnv string) error {
 	return err
 }
 
+// pipelineRootField 按环境变量名取对应的执行边界根目录（名字保持不变，便于对照文档）。
+func pipelineRootField(name string) string {
+	cfg := config.Load()
+	if name == "QTCLOUD_DATA_PIPELINE_INPUT_DIR" {
+		return cfg.PipelineInputDir
+	}
+	return ""
+}
+
 func validateWorkDirUnderOptionalRoot(pathValue string) error {
-	root := strings.TrimSpace(os.Getenv("PIPELINE_WORK_ROOT"))
+	root := strings.TrimSpace(config.Load().PipelineWorkRoot)
 	if root == "" {
 		return nil
 	}

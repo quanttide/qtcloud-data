@@ -8,6 +8,11 @@ output "fc_http_url" {
   value       = try(alicloud_fcv3_trigger.http.http_trigger[0].url_internet, "尚未创建")
 }
 
+output "provider_bucket" {
+  description = "provider 的 job 记录 OSS 桶"
+  value       = alicloud_oss_bucket.provider.bucket
+}
+
 output "bucket_name" {
   description = "OSS 桶名"
   value       = alicloud_oss_bucket.studio.bucket

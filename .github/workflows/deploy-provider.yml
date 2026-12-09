@@ -98,6 +98,9 @@ jobs:
       ALICLOUD_ACCESS_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
       ALICLOUD_SECRET_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
       ALICLOUD_REGION_ID: cn-hangzhou
+      # provider 运行时访问 job 记录桶的 AK/SK（注入 FC 环境变量）
+      TF_VAR_oss_access_key_id: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+      TF_VAR_oss_access_key_secret: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
 
     steps:
       - name: Checkout
@@ -121,7 +124,7 @@ jobs:
 
       - name: Terraform Plan
         working-directory: manifests/terraform
-        run: terraform plan -input=false -no-color -out=tfplan -target=alicloud_ram_role.fc -target=alicloud_ram_role_policy_attachment.fc_vpc -target=alicloud_fcv3_function.this -target=alicloud_fcv3_trigger.http
+        run: terraform plan -input=false -no-color -out=tfplan -target=alicloud_oss_bucket.provider -target=alicloud_ram_role.fc -target=alicloud_ram_role_policy_attachment.fc_vpc -target=alicloud_fcv3_function.this -target=alicloud_fcv3_trigger.http
 
       - name: Terraform Apply
         working-directory: manifests/terraform

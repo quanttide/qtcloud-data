@@ -3,7 +3,7 @@ package api
 import (
 	"net/http"
 
-	"github.com/quanttide/qtcloud-provider/internal/store"
+	"github.com/quanttide/qtcloud-data-provider/internal/store"
 )
 
 func Router(s *store.Store) http.Handler {

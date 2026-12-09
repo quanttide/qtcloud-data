@@ -179,14 +179,14 @@ spec:
 }
 
 func TestSpecDirUsesEnvOverrides(t *testing.T) {
-	t.Setenv("SPEC_DIR", "custom-spec")
-	t.Setenv("DATA_ROOT", "ignored-root")
+	t.Setenv("QTCLOUD_DATA_SPEC_DIR", "custom-spec")
+	t.Setenv("QTCLOUD_DATA_ROOT", "ignored-root")
 	if got, want := SpecDir(), "custom-spec"; got != want {
 		t.Fatalf("SpecDir() = %q, want %q", got, want)
 	}
 
-	t.Setenv("SPEC_DIR", "")
-	t.Setenv("DATA_ROOT", "data-root")
+	t.Setenv("QTCLOUD_DATA_SPEC_DIR", "")
+	t.Setenv("QTCLOUD_DATA_ROOT", "data-root")
 	if got, want := SpecDir(), filepath.Join("data-root", "spec"); got != want {
 		t.Fatalf("SpecDir() = %q, want %q", got, want)
 	}

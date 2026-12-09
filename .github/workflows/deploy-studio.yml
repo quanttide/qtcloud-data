@@ -8,9 +8,9 @@ on:
 env:
   # 配方快照由 provider 从档案仓导出；档案正本在 profile-of-data-engineering
   PROFILE_REPO: https://github.com/quanttide/quanttide-profile-of-data-engineering.git
-  PROFILE_DIR: ${{ github.workspace }}/profile-src
-  DELIVERY_DIR: ${{ github.workspace }}/profile-src
-  CATALOG_DIR: ${{ github.workspace }}/.quanttide/data/catalog
+  QTCLOUD_DATA_PROFILE_DIR: ${{ github.workspace }}/profile-src
+  QTCLOUD_DATA_DELIVERY_DIR: ${{ github.workspace }}/profile-src
+  QTCLOUD_DATA_CATALOG_DIR: ${{ github.workspace }}/.quanttide/data/catalog
 
 jobs:
   build-and-deploy:

@@ -1,21 +1,17 @@
 package main
 
 import (
-	"fmt"
 	"log"
 	"net/http"
-	"os"
 
-	"github.com/quanttide/qtcloud-provider/internal/api"
-	"github.com/quanttide/qtcloud-provider/internal/provider"
-	"github.com/quanttide/qtcloud-provider/internal/store"
+	"github.com/quanttide/qtcloud-data-provider/internal/api"
+	"github.com/quanttide/qtcloud-data-provider/internal/config"
+	"github.com/quanttide/qtcloud-data-provider/internal/provider"
+	"github.com/quanttide/qtcloud-data-provider/internal/store"
 )
 
 func main() {
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
+	cfg := config.Load()
 
 	s, err := store.NewFromEnv()
 	if err != nil {
@@ -23,7 +19,7 @@ func main() {
 	}
 	handler := api.Router(s)
 
-	addr := fmt.Sprintf(":%s", port)
+	addr := cfg.Addr
 	log.Printf("量潮数据云 Provider %s 启动: http://localhost%s", provider.Version, addr)
 	log.Fatal(http.ListenAndServe(addr, handler))
 }

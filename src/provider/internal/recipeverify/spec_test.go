@@ -19,7 +19,7 @@ func withProfile(t *testing.T, slug, verifyJSON string) string {
 			t.Fatal(err)
 		}
 	}
-	t.Setenv("PROFILE_DIR", root)
+	t.Setenv("QTCLOUD_DATA_PROFILE_DIR", root)
 	return root
 }
 

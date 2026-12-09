@@ -9,6 +9,8 @@ import (
 	"strings"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/quanttide/qtcloud-data-provider/internal/config"
 )
 
 const (
@@ -91,11 +93,8 @@ type specificationEnvelope struct {
 }
 
 func SpecDir() string {
-	if dir := os.Getenv("SPEC_DIR"); dir != "" {
+	if dir := config.Load().SpecDir; dir != "" {
 		return dir
-	}
-	if root := os.Getenv("DATA_ROOT"); root != "" {
-		return filepath.Join(root, "spec")
 	}
 
 	wd, err := os.Getwd()

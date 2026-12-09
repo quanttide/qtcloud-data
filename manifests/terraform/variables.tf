@@ -21,6 +21,32 @@ variable "image" {
   type        = string
 }
 
+variable "oss_data_bucket" {
+  description = "provider 运行时的 job 记录桶（私有，QTCLOUD_DATA_STORE_PATH）；命名规范 <应用>-provider"
+  type        = string
+  default     = "qtcloud-data-provider"
+}
+
+variable "oss_endpoint" {
+  description = "阿里云 OSS Endpoint（provider 运行时 QTCLOUD_OSS_ENDPOINT）"
+  type        = string
+  default     = "oss-cn-hangzhou.aliyuncs.com"
+}
+
+variable "oss_access_key_id" {
+  description = "provider 运行时访问 OSS 的 AccessKey ID（会明文落入 tfstate，后续可换 FC 角色注入）"
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
+variable "oss_access_key_secret" {
+  description = "provider 运行时访问 OSS 的 AccessKey Secret（会明文落入 tfstate，后续可换 FC 角色注入）"
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
 variable "fc_memory" {
   description = "FC 函数内存（MB）"
   type        = number

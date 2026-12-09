@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/quanttide/qtcloud-data-provider/internal/config"
 )
 
 // withScriptRecipe 造一个临时档案目录，用 cat 把固定产出当取数入口跑：
@@ -32,7 +34,7 @@ func withScriptRecipe(t *testing.T, output string) {
 	if err := os.WriteFile(filepath.Join(slugDir, "out.json"), []byte(output), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("PROFILE_DIR", root)
+	t.Setenv("QTCLOUD_DATA_PROFILE_DIR", root)
 }
 
 // defaultTestContract 是编排测试用的契约快照：两条标准，顺序固定。
@@ -42,7 +44,7 @@ const defaultTestContract = `{"recipe":{"slug":"test-recipe","name":"测试配�
 // withTestContract 换掉档案里的契约快照。
 func withTestContract(t *testing.T, contract string) {
 	t.Helper()
-	root := os.Getenv("PROFILE_DIR")
+	root := config.Load().ProfileDir
 	if err := os.WriteFile(filepath.Join(root, "test-recipe", "contract.json"), []byte(contract), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -104,8 +106,8 @@ func withTempStores(t *testing.T) (deliveryDir, catalogDir string) {
 	root := t.TempDir()
 	deliveryDir = filepath.Join(root, "delivery")
 	catalogDir = filepath.Join(root, "catalog")
-	t.Setenv("DELIVERY_DIR", deliveryDir)
-	t.Setenv("CATALOG_DIR", catalogDir)
+	t.Setenv("QTCLOUD_DATA_DELIVERY_DIR", deliveryDir)
+	t.Setenv("QTCLOUD_DATA_CATALOG_DIR", catalogDir)
 	return deliveryDir, catalogDir
 }
 

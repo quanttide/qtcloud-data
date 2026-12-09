@@ -15,6 +15,8 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/quanttide/qtcloud-data-provider/internal/config"
 )
 
 // 交付包内固定三个文件名。
@@ -70,15 +72,9 @@ type Bundle struct {
 	AllPassed bool
 }
 
-// DeliveryDir 解析交付包目录：DELIVERY_DIR > DATA_ROOT/delivery > .quanttide/data/delivery。
+// DeliveryDir 是交付包目录（QTCLOUD_DATA_DELIVERY_DIR 的解析在 internal/config）。
 func DeliveryDir() string {
-	if dir := os.Getenv("DELIVERY_DIR"); dir != "" {
-		return dir
-	}
-	if root := os.Getenv("DATA_ROOT"); root != "" {
-		return filepath.Join(root, "delivery")
-	}
-	return filepath.Join(".quanttide", "data", "delivery")
+	return config.Load().DeliveryDir
 }
 
 // Package 把契约快照与这次采到的数据打成 zip；now 可注入，便于测试。

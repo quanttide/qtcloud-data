@@ -5,12 +5,14 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/quanttide/qtcloud-data-provider/internal/config"
 )
 
 func TestLoadContractFromProfile(t *testing.T) {
 	withProfile(t, "demo", `{"collect":["true"]}`)
 	raw := `{"recipe":{"slug":"demo","name":"演示配方","acceptance":[{"id":"reachable","standard":"能取到"}]}}`
-	if err := os.WriteFile(filepath.Join(os.Getenv("PROFILE_DIR"), "demo", contractFile), []byte(raw), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(config.Load().ProfileDir, "demo", contractFile), []byte(raw), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	contract, err := LoadContract("demo")
@@ -36,7 +38,7 @@ func TestLoadContractSaysWhereItIsMissing(t *testing.T) {
 func TestLoadContractRejectsEmptyAcceptance(t *testing.T) {
 	withProfile(t, "demo", `{"collect":["true"]}`)
 	raw := `{"recipe":{"slug":"demo","acceptance":[]}}`
-	if err := os.WriteFile(filepath.Join(os.Getenv("PROFILE_DIR"), "demo", contractFile), []byte(raw), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(config.Load().ProfileDir, "demo", contractFile), []byte(raw), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	_, err := LoadContract("demo")

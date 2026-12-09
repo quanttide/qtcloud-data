@@ -7,8 +7,9 @@ package api
 
 import (
 	"net/http"
-	"os"
 	"strings"
+
+	"github.com/quanttide/qtcloud-data-provider/internal/config"
 )
 
 // defaultOrigins 是缺省放行名单：线上 lite 与本地开发。
@@ -20,7 +21,7 @@ var defaultOrigins = []string{
 
 // allowedOrigins 读环境变量，值形如 "https://a.com,https://b.com"。
 func allowedOrigins() map[string]bool {
-	raw := strings.TrimSpace(os.Getenv("ALLOWED_ORIGINS"))
+	raw := strings.TrimSpace(config.Load().AllowedOrigins)
 	origins := defaultOrigins
 	if raw != "" {
 		origins = strings.Split(raw, ",")

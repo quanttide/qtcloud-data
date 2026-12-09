@@ -11,7 +11,9 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/quanttide/qtcloud-provider/internal/specstore"
+	"github.com/quanttide/qtcloud-data-provider/internal/specstore"
+
+	"github.com/quanttide/qtcloud-data-provider/internal/config"
 )
 
 var (
@@ -94,10 +96,7 @@ func Execute(ctx context.Context, p *Pipeline, input, workDir string) (string, e
 }
 
 func ResolvePipeline(name string) (*Pipeline, error) {
-	dir := os.Getenv("PIPELINES_DIR")
-	if dir == "" {
-		dir = ".quanttide/data/pipelines"
-	}
+	dir := config.Load().PipelinesDir
 	if strings.TrimSpace(name) == "" {
 		return nil, fmt.Errorf("%w: pipeline name is required", ErrInvalidDefinition)
 	}
@@ -289,7 +288,7 @@ func resolveScriptPath(scriptRef string) (string, error) {
 		return "", fmt.Errorf("%w: script path is required", ErrNoExecutableResource)
 	}
 
-	root := os.Getenv("PIPELINE_SCRIPT_DIR")
+	root := config.Load().PipelineScriptDir
 	if root == "" {
 		wd, err := os.Getwd()
 		if err != nil {
@@ -441,7 +440,7 @@ func resourceFromCommand(command string) string {
 }
 
 func pythonBinary() string {
-	if bin := os.Getenv("PYTHON_BIN"); bin != "" {
+	if bin := config.Load().PythonBin; bin != "" {
 		return bin
 	}
 	if runtime.GOOS == "windows" {

@@ -9,6 +9,12 @@
 - 判定去配方化：`nbsJudges` / `eastmoneyJudges` 合并成一套通用实现，窗口、来源串等差异由 `verify.json` 的参数给；`JudgeAll` 不再需要 slug。
 - 依据见 `docs/deviation-2026-12-09-recipe-verify.md`：元工具不持具体配方实现。
 
+### Changed
+- 持久化按驱动分发：`internal/store` 的 `New(Config{Driver,Path,Key})` 支持 `file`（默认，本地 JSON）与 `oss`（对象存储）；`Config.Path` 语义随驱动变——`file` 是文件路径，`oss` 是桶名。「读不到」一律当错误上报，不再伪装成 0 条。
+- 配置统一收口到 `internal/config`：默认值 + 环境变量覆盖，前缀 `<应用>_` 改为 `QTCLOUD_DATA_`（原 `PORT` / `JOB_STORE_PATH` / `PROFILE_DIR` / `CATALOG_DIR` / `DELIVERY_DIR` / `DATA_ROOT` / `SPEC_DIR` / `PIPELINE_*` / `PYTHON_BIN` / `ALLOWED_ORIGINS` / `DROPBOX_ACCESS_TOKEN`），OSS 凭证沿用组织统一前缀 `QTCLOUD_OSS_*`。
+- Go module 改为 `github.com/quanttide/qtcloud-data-provider`，与镜像名、FC 函数名同一短名（原裸名 `qtcloud-provider` 是历史遗留）。
+- FC 上 job 记录改走对象存储（桶 `qtcloud-data-provider`），实例回收不再丢历史 job。
+
 ### Added
 - `Dockerfile` 与 `.github/workflows/deploy-provider.yml`：provider 首次上线阿里云 FC（函数 `qtcloud-data-prod`，端口 8080），档案快照构建期打进镜像（`PROFILE_DIR=/app/profile`），job store 与 catalog 落 `/tmp`（FC 只有 `/tmp` 可写）。
 - `cmd/qtcloud-export`：把配方清单与交付包导出成静态 JSON，供没有后端的静态站直接读；导出内容来自档案目录。

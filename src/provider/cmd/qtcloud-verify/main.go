@@ -22,7 +22,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/quanttide/qtcloud-provider/internal/recipeverify"
+	"github.com/quanttide/qtcloud-data-provider/internal/recipeverify"
 )
 
 func main() {

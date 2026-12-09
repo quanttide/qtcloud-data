@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quanttide/qtcloud-provider/internal/specstore"
+	"github.com/quanttide/qtcloud-data-provider/internal/specstore"
 )
 
 func TestExecuteStateMachineRunsBuiltinCopyInOrder(t *testing.T) {
@@ -243,7 +243,7 @@ func TestExecuteStateMachineReturnsPartialStepsOnFailure(t *testing.T) {
 	if err := os.WriteFile(input, []byte("a,b\n1,2\n"), 0o600); err != nil {
 		t.Fatalf("write input: %v", err)
 	}
-	t.Setenv("PIPELINE_SCRIPT_DIR", t.TempDir())
+	t.Setenv("QTCLOUD_DATA_PIPELINE_SCRIPT_DIR", t.TempDir())
 
 	result, err := ExecuteBlueprint(context.Background(), specstore.Blueprint{
 		Name: "partial-failure",
@@ -311,7 +311,7 @@ func TestResolveScriptPathStaysUnderPipelineScriptDir(t *testing.T) {
 	if err := os.WriteFile(script, []byte("print('ok')\n"), 0o600); err != nil {
 		t.Fatalf("write script: %v", err)
 	}
-	t.Setenv("PIPELINE_SCRIPT_DIR", root)
+	t.Setenv("QTCLOUD_DATA_PIPELINE_SCRIPT_DIR", root)
 
 	resolved, err := resolveScriptPath("step.py")
 	if err != nil {
@@ -348,7 +348,7 @@ func TestResolveScriptPathRejectsSymlinkEscapingRoot(t *testing.T) {
 	if err := os.Symlink(outsideScript, link); err != nil {
 		t.Skipf("cannot create symlink on this platform: %v", err)
 	}
-	t.Setenv("PIPELINE_SCRIPT_DIR", root)
+	t.Setenv("QTCLOUD_DATA_PIPELINE_SCRIPT_DIR", root)
 
 	_, err := resolveScriptPath("escape.py")
 	if !errors.Is(err, ErrInvalidDefinition) {
@@ -381,7 +381,7 @@ func TestResourceAndNameHelpers(t *testing.T) {
 }
 
 func TestPythonBinaryUsesEnvironmentOverride(t *testing.T) {
-	t.Setenv("PYTHON_BIN", "custom-python")
+	t.Setenv("QTCLOUD_DATA_PYTHON_BIN", "custom-python")
 
 	if got := pythonBinary(); got != "custom-python" {
 		t.Fatalf("pythonBinary = %q, want custom-python", got)

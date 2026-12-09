@@ -24,7 +24,7 @@ func withScriptProfile(t *testing.T, spec, out string) {
 			t.Fatal(err)
 		}
 	}
-	t.Setenv("PROFILE_DIR", root)
+	t.Setenv("QTCLOUD_DATA_PROFILE_DIR", root)
 }
 
 func TestScriptCollectorReadsStdout(t *testing.T) {

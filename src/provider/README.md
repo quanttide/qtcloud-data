@@ -19,12 +19,12 @@
 验证配方是量潮数据云（qtcloud-data）的活，不是人勾出来的（2026-12-09 定）。qtdata 只存证与公布：认领是企业侧动作，结论由跑过一遍的验证方用机器令牌写回。
 
 - 验收标准从 qtdata 的 `GET /content` 取（`recipes[].acceptance[].id`），代码里不写死标准文字与 id；契约新增了标准而验证方没实现，判「未实现」并写回 `passed:false`，不静默跳过。
-- **零依赖**：契约与取数入口都来自档案目录（`PROFILE_DIR/<slug>/contract.json`、`verify.json`），本服务不请求任何外部接口也能跑完一轮验证；认领与写回是对外对接，配了 `-provider` 才做。
-- **元工具边界**：本服务不内置任何一条配方的取数实现。取数入口与判定参数由档案目录 `<PROFILE_DIR>/<slug>/verify.json` 声明（`collect` 命令、`window` 窗口、`source` 来源串），按声明执行脚本、按参数判标准。加一条配方只改档案仓与货架，本服务零改动。
+- **零依赖**：契约与取数入口都来自档案目录（`QTCLOUD_DATA_PROFILE_DIR/<slug>/contract.json`、`verify.json`），本服务不请求任何外部接口也能跑完一轮验证；认领与写回是对外对接，配了 `-provider` 才做。
+- **元工具边界**：本服务不内置任何一条配方的取数实现。取数入口与判定参数由档案目录 `<QTCLOUD_DATA_PROFILE_DIR>/<slug>/verify.json` 声明（`collect` 命令、`window` 窗口、`source` 来源串），按声明执行脚本、按参数判标准。加一条配方只改档案仓与货架，本服务零改动。
 - 一轮验证做四件事：取契约 → 真跑一遍采集 → 打成交付包 → 逐条 `PUT /api/v1/qtdata/recipe-claims/{id}/acceptance`。
 - **交付单元是 Recipe + Dataset 成对**：一次验证打一个 zip（`<slug>-<UTC 时间>.zip`），内含 `contract.json`（契约原文，对方照着复核）、`dataset.json`（本次采到的记录）、`manifest.json`（每文件 sha256 与判定结论）。没通过也打包，同名不覆盖。
-- 交付包落两处：`<DELIVERY_DIR>/<slug>-<UTC>.zip` 留每轮历史，`<DELIVERY_DIR>/<slug>/` 放 `contract.json` / `dataset.json` / `manifest.json` 三份原文并覆盖上一轮。后者就是档案仓按配方 slug 收定稿的位置——把 `DELIVERY_DIR` 指到档案目录，交付即直接落库，不另存一套。
-- 交付包登记进 catalog 的 `registry.json`（`CATALOG_DIR` 或 `DATA_ROOT/catalog`），`recipe` 字段绑配方，`source` 记认领，`artifact_type` 五条全通过为 `final_delivery`、否则 `pre_review`。catalog 口径与 CLI 的 `catalog add --recipe` 共用，改字段两边一起改。
+- 交付包落两处：`<QTCLOUD_DATA_DELIVERY_DIR>/<slug>-<UTC>.zip` 留每轮历史，`<QTCLOUD_DATA_DELIVERY_DIR>/<slug>/` 放 `contract.json` / `dataset.json` / `manifest.json` 三份原文并覆盖上一轮。后者就是档案仓按配方 slug 收定稿的位置——把 `QTCLOUD_DATA_DELIVERY_DIR` 指到档案目录，交付即直接落库，不另存一套。
+- 交付包登记进 catalog 的 `registry.json`（`QTCLOUD_DATA_CATALOG_DIR` 或 `QTCLOUD_DATA_ROOT/catalog`），`recipe` 字段绑配方，`source` 记认领，`artifact_type` 五条全通过为 `final_delivery`、否则 `pre_review`。catalog 口径与 CLI 的 `catalog add --recipe` 共用，改字段两边一起改。
 - 判定不通过也写回，`evidence` 必填；被 WAF 安全验证页挡住（567）时记成「被挡」，与能力缺陷分开写。
 - 没有认领就不验：验证方不代造认领记录。
 
@@ -69,27 +69,31 @@ Provider 优先读取 `pipeline.start_at` / `pipeline.states`，并兼容旧的 
 ## 执行资源
 
 - `builtin:copy`：把当前输入文件复制到当前步骤输出，适合 smoke test 和内部演示。
-- `python:<script>`：用 `PYTHON_BIN` 或系统默认 Python 运行脚本，参数为 `<input> <output>`。
+- `python:<script>`：用 `QTCLOUD_DATA_PYTHON_BIN` 或系统默认 Python 运行脚本，参数为 `<input> <output>`。
 - `bash:<script>`：用 `bash` 运行脚本，参数为 `<input> <output>`。
 
 Pipeline 执行时，上一步输出文件会作为下一步输入文件。
 
 ## 持久化与路径边界
 
-job store 默认按以下优先级选择路径：
+job 记录走 `internal/store`，按驱动分发（配置集中在 `internal/config`）：
 
-1. `JOB_STORE_PATH`
-2. `CATALOG_DIR/provider-jobs.json`
-3. `DATA_ROOT/catalog/provider-jobs.json`
-4. `.quanttide/data/catalog/provider-jobs.json`
+| 项 | 缺省 | 说明 |
+|----|------|------|
+| `QTCLOUD_DATA_STORE_DRIVER` | `file` | `file` 写本地 JSON 文件；`oss` 写对象存储（生产 FC 用） |
+| `QTCLOUD_DATA_STORE_PATH` | `<catalog>/provider-jobs.json` | 含义随驱动变：`file` 是文件路径，`oss` 是桶名（规范 `<应用>-provider`） |
+| `QTCLOUD_DATA_STORE_KEY` | `provider-jobs.json` | 仅 `oss` 驱动：对象键 |
+| `QTCLOUD_OSS_ENDPOINT` / `QTCLOUD_OSS_ACCESS_KEY_ID` / `QTCLOUD_OSS_ACCESS_KEY_SECRET` | 空 | 仅 `oss` 驱动：连接信息，缺了让进程启动失败，不静默降级 |
 
-可用以下环境变量收紧本地执行边界：
+「读不到」一律当错误上报，不伪装成 0 条——对象存储会失联。
 
-- `SPEC_DIR`：Blueprint/Specification YAML 目录。
-- `DATA_ROOT`：默认数据根目录。
-- `PIPELINE_INPUT_DIR`：设置后，run API 的 `input_path` 必须位于该目录下。
-- `PIPELINE_WORK_ROOT`：设置后，run API 的 `work_dir` 必须位于该目录下；未传 `work_dir` 时按 job id 在该目录下创建。该根目录不存在时 Provider 会自动创建。
-- `PIPELINE_SCRIPT_DIR`：脚本资源必须位于该目录下；Provider 会解析真实路径，拒绝 symlink/junction 逃逸。
+其余环境变量一律 `QTCLOUD_DATA_` 前缀，可用以下收紧本地执行边界：
+
+- `QTCLOUD_DATA_SPEC_DIR`：Blueprint/Specification YAML 目录。
+- `QTCLOUD_DATA_ROOT`：默认数据根目录。
+- `QTCLOUD_DATA_PIPELINE_INPUT_DIR`：设置后，run API 的 `input_path` 必须位于该目录下。
+- `QTCLOUD_DATA_PIPELINE_WORK_ROOT`：设置后，run API 的 `work_dir` 必须位于该目录下；未传 `work_dir` 时按 job id 在该目录下创建。该根目录不存在时 Provider 会自动创建。
+- `QTCLOUD_DATA_PIPELINE_SCRIPT_DIR`：脚本资源必须位于该目录下；Provider 会解析真实路径，拒绝 symlink/junction 逃逸。
 
 ## 本地运行
 
@@ -98,10 +102,10 @@ job store 默认按以下优先级选择路径：
 ```powershell
 cd src/provider
 $repoRoot = (Resolve-Path ..\..).Path
-$env:PORT = "8080"
-$env:SPEC_DIR = Join-Path $repoRoot "src\cli\.quanttide\data\spec"
-$env:DATA_ROOT = Join-Path $repoRoot "src\cli\.quanttide\data"
-$env:PIPELINE_WORK_ROOT = Join-Path $repoRoot ".codex-run\provider-work"
+$env:QTCLOUD_DATA_ADDR = ":8080"
+$env:QTCLOUD_DATA_SPEC_DIR = Join-Path $repoRoot "src\cli\.quanttide\data\spec"
+$env:QTCLOUD_DATA_ROOT = Join-Path $repoRoot "src\cli\.quanttide\data"
+$env:QTCLOUD_DATA_PIPELINE_WORK_ROOT = Join-Path $repoRoot ".codex-run\provider-work"
 go run .\cmd\qtcloud-provider
 ```
 

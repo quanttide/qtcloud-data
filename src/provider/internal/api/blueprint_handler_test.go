@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/quanttide/qtcloud-provider/internal/store"
+	"github.com/quanttide/qtcloud-data-provider/internal/store"
 )
 
 func TestBlueprintEndpointsReadSpecDir(t *testing.T) {
@@ -47,8 +47,8 @@ created_at: "2026-07-30T00:00:00+00:00"
 updated_at: "2026-07-30T00:00:00+00:00"
 `)
 
-	t.Setenv("SPEC_DIR", dir)
-	server := httptest.NewServer(Router(store.New()))
+	t.Setenv("QTCLOUD_DATA_SPEC_DIR", dir)
+	server := httptest.NewServer(Router(mustStore(t)))
 	defer server.Close()
 
 	listResp, err := http.Get(server.URL + "/blueprints")
@@ -107,8 +107,8 @@ updated_at: "2026-07-30T00:00:00+00:00"
 }
 
 func TestBlueprintDetailReturns404WhenMissing(t *testing.T) {
-	t.Setenv("SPEC_DIR", t.TempDir())
-	server := httptest.NewServer(Router(store.New()))
+	t.Setenv("QTCLOUD_DATA_SPEC_DIR", t.TempDir())
+	server := httptest.NewServer(Router(mustStore(t)))
 	defer server.Close()
 
 	resp, err := http.Get(server.URL + "/blueprints/missing")
@@ -125,8 +125,8 @@ func TestBlueprintDetailReturns404WhenMissing(t *testing.T) {
 func TestBlueprintDetailReturns500WhenYAMLInvalid(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "bad-blueprint.yaml"), "name: [")
-	t.Setenv("SPEC_DIR", dir)
-	server := httptest.NewServer(Router(store.New()))
+	t.Setenv("QTCLOUD_DATA_SPEC_DIR", dir)
+	server := httptest.NewServer(Router(mustStore(t)))
 	defer server.Close()
 
 	resp, err := http.Get(server.URL + "/blueprints/bad")
@@ -150,8 +150,8 @@ func TestBlueprintDetailReturns500WhenYAMLInvalid(t *testing.T) {
 func TestBlueprintListReturns500WithoutLeakingYAMLDetails(t *testing.T) {
 	dir := t.TempDir()
 	writeFile(t, filepath.Join(dir, "bad-blueprint.yaml"), "name: [")
-	t.Setenv("SPEC_DIR", dir)
-	server := httptest.NewServer(Router(store.New()))
+	t.Setenv("QTCLOUD_DATA_SPEC_DIR", dir)
+	server := httptest.NewServer(Router(mustStore(t)))
 	defer server.Close()
 
 	resp, err := http.Get(server.URL + "/blueprints")
@@ -197,8 +197,8 @@ pipeline:
 status: draft
 `)
 
-	t.Setenv("SPEC_DIR", dir)
-	s := store.New()
+	t.Setenv("QTCLOUD_DATA_SPEC_DIR", dir)
+	s := mustStore(t)
 	server := httptest.NewServer(Router(s))
 	defer server.Close()
 
@@ -274,8 +274,8 @@ pipeline:
       end: true
 `)
 
-	t.Setenv("SPEC_DIR", dir)
-	server := httptest.NewServer(Router(store.New()))
+	t.Setenv("QTCLOUD_DATA_SPEC_DIR", dir)
+	server := httptest.NewServer(Router(mustStore(t)))
 	defer server.Close()
 
 	resp, err := http.Post(
@@ -302,7 +302,7 @@ pipeline:
 }
 
 func TestRunBlueprintRejectsBadRequests(t *testing.T) {
-	server := httptest.NewServer(Router(store.New()))
+	server := httptest.NewServer(Router(mustStore(t)))
 	defer server.Close()
 
 	resp, err := http.Post(server.URL+"/blueprints/copy/runs", "application/json", bytes.NewBufferString("{"))
@@ -341,9 +341,9 @@ pipeline:
       end: true
 `)
 
-	t.Setenv("SPEC_DIR", specDir)
-	t.Setenv("PIPELINE_INPUT_DIR", allowedInputDir)
-	server := httptest.NewServer(Router(store.New()))
+	t.Setenv("QTCLOUD_DATA_SPEC_DIR", specDir)
+	t.Setenv("QTCLOUD_DATA_PIPELINE_INPUT_DIR", allowedInputDir)
+	server := httptest.NewServer(Router(mustStore(t)))
 	defer server.Close()
 
 	resp, err := http.Post(
@@ -374,9 +374,9 @@ func TestRunBlueprintRejectsInputSymlinkOutsideConfiguredRoot(t *testing.T) {
 	}
 	writeExecutableCopyBlueprint(t, specDir)
 
-	t.Setenv("SPEC_DIR", specDir)
-	t.Setenv("PIPELINE_INPUT_DIR", allowedInputDir)
-	server := httptest.NewServer(Router(store.New()))
+	t.Setenv("QTCLOUD_DATA_SPEC_DIR", specDir)
+	t.Setenv("QTCLOUD_DATA_PIPELINE_INPUT_DIR", allowedInputDir)
+	server := httptest.NewServer(Router(mustStore(t)))
 	defer server.Close()
 
 	resp, err := http.Post(
@@ -408,10 +408,10 @@ func TestRunBlueprintRejectsWorkDirSymlinkOutsideConfiguredRoot(t *testing.T) {
 	}
 	writeExecutableCopyBlueprint(t, specDir)
 
-	t.Setenv("SPEC_DIR", specDir)
-	t.Setenv("PIPELINE_INPUT_DIR", inputDir)
-	t.Setenv("PIPELINE_WORK_ROOT", workRoot)
-	server := httptest.NewServer(Router(store.New()))
+	t.Setenv("QTCLOUD_DATA_SPEC_DIR", specDir)
+	t.Setenv("QTCLOUD_DATA_PIPELINE_INPUT_DIR", inputDir)
+	t.Setenv("QTCLOUD_DATA_PIPELINE_WORK_ROOT", workRoot)
+	server := httptest.NewServer(Router(mustStore(t)))
 	defer server.Close()
 
 	resp, err := http.Post(
@@ -438,10 +438,10 @@ func TestRunBlueprintCreatesConfiguredWorkRoot(t *testing.T) {
 	writeFile(t, input, "a,b\n1,2\n")
 	writeExecutableCopyBlueprint(t, specDir)
 
-	t.Setenv("SPEC_DIR", specDir)
-	t.Setenv("PIPELINE_INPUT_DIR", inputDir)
-	t.Setenv("PIPELINE_WORK_ROOT", workRoot)
-	server := httptest.NewServer(Router(store.New()))
+	t.Setenv("QTCLOUD_DATA_SPEC_DIR", specDir)
+	t.Setenv("QTCLOUD_DATA_PIPELINE_INPUT_DIR", inputDir)
+	t.Setenv("QTCLOUD_DATA_PIPELINE_WORK_ROOT", workRoot)
+	server := httptest.NewServer(Router(mustStore(t)))
 	defer server.Close()
 
 	resp, err := http.Post(
@@ -491,9 +491,9 @@ pipeline:
       end: true
 `)
 
-	t.Setenv("SPEC_DIR", specDir)
-	t.Setenv("PIPELINE_SCRIPT_DIR", t.TempDir())
-	s := store.New()
+	t.Setenv("QTCLOUD_DATA_SPEC_DIR", specDir)
+	t.Setenv("QTCLOUD_DATA_PIPELINE_SCRIPT_DIR", t.TempDir())
+	s := mustStore(t)
 	server := httptest.NewServer(Router(s))
 	defer server.Close()
 
@@ -529,7 +529,7 @@ pipeline:
 }
 
 func TestReadOnlyEndpointsReturnJSON(t *testing.T) {
-	s := store.New()
+	s := mustStore(t)
 	_ = s.SaveJob(&store.JobRecord{ID: "job-1", CustomerID: "ABC", Pipeline: "csv", Status: "success"})
 	server := httptest.NewServer(Router(s))
 	defer server.Close()
@@ -547,7 +547,7 @@ func TestReadOnlyEndpointsReturnJSON(t *testing.T) {
 }
 
 func TestGetProcessJobReturnsSingleJob(t *testing.T) {
-	s := store.New()
+	s := mustStore(t)
 	_ = s.SaveJob(&store.JobRecord{
 		ID:         "job-1",
 		CustomerID: "ABC",
@@ -590,7 +590,7 @@ func TestGetProcessJobReturnsSingleJob(t *testing.T) {
 }
 
 func TestGetProcessJobReturns404WhenMissing(t *testing.T) {
-	server := httptest.NewServer(Router(store.New()))
+	server := httptest.NewServer(Router(mustStore(t)))
 	defer server.Close()
 
 	resp, err := http.Get(server.URL + "/process/jobs/missing")
@@ -605,7 +605,7 @@ func TestGetProcessJobReturns404WhenMissing(t *testing.T) {
 }
 
 func TestTransferSendRejectsBadRequests(t *testing.T) {
-	server := httptest.NewServer(Router(store.New()))
+	server := httptest.NewServer(Router(mustStore(t)))
 	defer server.Close()
 
 	resp, err := http.Post(server.URL+"/transfer/send", "application/json", bytes.NewBufferString("{"))
@@ -632,11 +632,11 @@ func TestTransferSendRejectsBadRequests(t *testing.T) {
 }
 
 func TestTransferSendReturnsProviderResult(t *testing.T) {
-	t.Setenv("DROPBOX_ACCESS_TOKEN", "test-token")
+	t.Setenv("QTCLOUD_DATA_DROPBOX_ACCESS_TOKEN", "test-token")
 	dir := t.TempDir()
 	input := filepath.Join(dir, "input.csv")
 	writeFile(t, input, "a,b\n1,2\n")
-	server := httptest.NewServer(Router(store.New()))
+	server := httptest.NewServer(Router(mustStore(t)))
 	defer server.Close()
 
 	resp, err := http.Post(
@@ -664,7 +664,7 @@ func TestTransferSendReturnsProviderResult(t *testing.T) {
 }
 
 func TestTransferReceiveRejectsBadRequests(t *testing.T) {
-	server := httptest.NewServer(Router(store.New()))
+	server := httptest.NewServer(Router(mustStore(t)))
 	defer server.Close()
 
 	resp, err := http.Post(server.URL+"/transfer/receive", "application/json", bytes.NewBufferString("{"))
@@ -698,7 +698,7 @@ func TestTransferReceiveReturnsOKWhenProviderSucceeds(t *testing.T) {
 
 	dir := t.TempDir()
 	output := filepath.Join(dir, "received.csv")
-	server := httptest.NewServer(Router(store.New()))
+	server := httptest.NewServer(Router(mustStore(t)))
 	defer server.Close()
 
 	resp, err := http.Post(
@@ -738,4 +738,14 @@ pipeline:
       resource: "builtin:copy"
       end: true
 `)
+}
+
+// mustStore 建一个空的 job store，测试里用（失败即止）。
+func mustStore(t *testing.T) *store.Store {
+	t.Helper()
+	s, err := store.New(store.Config{})
+	if err != nil {
+		t.Fatalf("store.New: %v", err)
+	}
+	return s
 }

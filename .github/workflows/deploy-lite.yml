@@ -16,9 +16,9 @@ env:
   # 档案不在本仓：配方正本在 profile-of-data-engineering 仓，构建时拉一份过来读。
   # 导出步骤在 src/provider 下执行，路径写绝对的。
   PROFILE_REPO: https://github.com/quanttide/quanttide-profile-of-data-engineering.git
-  PROFILE_DIR: ${{ github.workspace }}/profile-src
-  DELIVERY_DIR: ${{ github.workspace }}/profile-src
-  CATALOG_DIR: ${{ github.workspace }}/.quanttide/data/catalog
+  QTCLOUD_DATA_PROFILE_DIR: ${{ github.workspace }}/profile-src
+  QTCLOUD_DATA_DELIVERY_DIR: ${{ github.workspace }}/profile-src
+  QTCLOUD_DATA_CATALOG_DIR: ${{ github.workspace }}/.quanttide/data/catalog
   OSS_BUCKET: qtcloud-data-lite
   OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
   CDN_DOMAIN: lite.data.cloud.quanttide.com

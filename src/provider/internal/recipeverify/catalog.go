@@ -11,6 +11,8 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/quanttide/qtcloud-data-provider/internal/config"
 )
 
 // Volume 是 catalog 里的一条数据卷记录，字段与 registry.json 保持一致。
@@ -26,15 +28,9 @@ type Volume struct {
 	Recipe       string `json:"recipe,omitempty"`
 }
 
-// CatalogDir 解析 catalog 目录：CATALOG_DIR > DATA_ROOT/catalog > .quanttide/data/catalog。
+// CatalogDir 是 catalog 目录（QTCLOUD_DATA_CATALOG_DIR 的解析在 internal/config）。
 func CatalogDir() string {
-	if dir := os.Getenv("CATALOG_DIR"); dir != "" {
-		return dir
-	}
-	if root := os.Getenv("DATA_ROOT"); root != "" {
-		return filepath.Join(root, "catalog")
-	}
-	return filepath.Join(".quanttide", "data", "catalog")
+	return config.Load().CatalogDir
 }
 
 // RegisterVolume 把一个交付包登记成数据卷；已存在同名则覆盖。

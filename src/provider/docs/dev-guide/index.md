@@ -17,7 +17,9 @@ src/provider/
 │   ├── specstore/          读 Specification envelope 与 legacy Blueprint YAML
 │   ├── pipeline/           执行器：状态机（start_at / states）与旧 steps 的线性兼容，
 │   │                       builtin:copy 与受限脚本资源（python: / bash:）
-│   ├── store/              job 记录与文件持久化（JOB_STORE_PATH 等四级定位）
+│   ├── config/             配置唯一的读口：默认值 + QTCLOUD_DATA_* 环境变量覆盖
+│   ├── store/              job 记录持久化：Store 按驱动分发（file / oss），
+│   │                       STORE_PATH 语义随之变（文件路径 / 桶名）
 │   └── provider/           传输实现（Dropbox / S3 stub），对应 StorageProvider
 ├── docs/dev-guide/         本文与版本计划
 ├── TODO.md                 工程待办
@@ -26,9 +28,9 @@ src/provider/
 
 ## 一次 run 走哪几段
 
-`POST /blueprints/{name}/runs` → `internal/api` 校验输入与工作目录边界（`PIPELINE_INPUT_DIR` / `PIPELINE_WORK_ROOT`）→ `specstore` 取 Blueprint 里的 pipeline → `internal/pipeline` 按 `start_at` 逐 state 执行，上一步输出文件作为下一步输入 → 每一步的结果（resource / input / output / status）写进 job → `store` 落盘 `provider-jobs.json`。
+`POST /blueprints/{name}/runs` → `internal/api` 校验输入与工作目录边界（`QTCLOUD_DATA_PIPELINE_INPUT_DIR` / `QTCLOUD_DATA_PIPELINE_WORK_ROOT`）→ `specstore` 取 Blueprint 里的 pipeline → `internal/pipeline` 按 `start_at` 逐 state 执行，上一步输出文件作为下一步输入 → 每一步的结果（resource / input / output / status）写进 job → `store` 按驱动落盘（`file` 写 `provider-jobs.json`，`oss` 写桶里同名对象，容器回收不丢）。
 
-边界是硬约束，别松：脚本资源只能按参数化方式调解释器，脚本真实路径必须在 `PIPELINE_SCRIPT_DIR` 下（解析真实路径，拒 symlink 逃逸）；失败时 HTTP 只回泛化错误，细节进日志。
+边界是硬约束，别松：脚本资源只能按参数化方式调解释器，脚本真实路径必须在 `QTCLOUD_DATA_PIPELINE_SCRIPT_DIR` 下（解析真实路径，拒 symlink 逃逸）；失败时 HTTP 只回泛化错误，细节进日志。
 
 ## 文档怎么分
 

@@ -6,6 +6,8 @@ import (
 	"io"
 	"net/http"
 	"os"
+
+	"github.com/quanttide/qtcloud-data-provider/internal/config"
 )
 
 type DropboxProvider struct{}
@@ -13,9 +15,9 @@ type DropboxProvider struct{}
 func (p *DropboxProvider) Name() string { return "dropbox" }
 
 func (p *DropboxProvider) Send(ctx context.Context, localPath, remotePath string) (string, error) {
-	token := os.Getenv("DROPBOX_ACCESS_TOKEN")
+	token := config.Load().DropboxAccessToken
 	if token == "" {
-		return "", fmt.Errorf("请设置 DROPBOX_ACCESS_TOKEN")
+		return "", fmt.Errorf("请设置 QTCLOUD_DATA_DROPBOX_ACCESS_TOKEN")
 	}
 	data, err := os.ReadFile(localPath)
 	if err != nil {

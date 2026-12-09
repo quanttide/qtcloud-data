@@ -11,6 +11,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/quanttide/qtcloud-data-provider/internal/config"
 )
 
 // VerifySpec 是档案目录里那份 verify.json。
@@ -26,12 +28,9 @@ type VerifySpec struct {
 	Keywords []string `json:"keywords"`
 }
 
-// ProfileDir 解析档案根目录：PROFILE_DIR > data/profile（相对当前目录）。
+// ProfileDir 是档案根目录（QTCLOUD_DATA_PROFILE_DIR 的解析在 internal/config）。
 func ProfileDir() string {
-	if dir := os.Getenv("PROFILE_DIR"); dir != "" {
-		return dir
-	}
-	return filepath.Join("data", "profile")
+	return config.Load().ProfileDir
 }
 
 // LoadSpec 读某条配方的验证声明，返回声明与它的档案目录。
