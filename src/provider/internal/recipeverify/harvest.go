@@ -235,6 +235,7 @@ func (mckinseyCollector) Collect(ctx context.Context, fetcher Fetcher, keywords 
 var collectors = map[string]Collector{
 	"market-management": mckinseyCollector{},
 	"nbs-cpi-index":     nbsCollector{},
+	"cpi-monthly-index": eastmoneyCollector{},
 }
 
 // CollectorFor 取某条配方的采集器。

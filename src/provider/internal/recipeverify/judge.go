@@ -121,7 +121,8 @@ var blockedCriteria = []string{"url-intact", "coverage", "fields", "series-windo
 // judgeSets 按配方覆盖判定：同一个标准 id 在不同配方下读的字段不同（网页抓取读 Records，接口取数读 Series）。
 // 查找顺序是先配方后通用，配方没登记时才回落到 judges。
 var judgeSets = map[string]map[string]Judge{
-	"nbs-cpi-index": nbsJudges,
+	"nbs-cpi-index":     nbsJudges,
+	"cpi-monthly-index": eastmoneyJudges,
 }
 
 // judgesFor 取某条配方该用的判定表。

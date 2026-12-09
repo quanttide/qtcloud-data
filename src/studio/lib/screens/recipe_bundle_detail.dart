@@ -146,7 +146,7 @@ class _RecipeBundleDetailScreenState extends State<RecipeBundleDetailScreen> {
   }
 
   Widget _datasetTable(RecipeDataset dataset) {
-    if (dataset.records.isEmpty) {
+    if (dataset.points.isEmpty) {
       return Container(
         width: double.infinity,
         padding: const EdgeInsets.all(16),
@@ -161,7 +161,7 @@ class _RecipeBundleDetailScreenState extends State<RecipeBundleDetailScreen> {
     }
     return _table(
       headers: const ['期别', '指标', '原始值', '解析值', '口径', '来源'],
-      rows: dataset.records
+      rows: dataset.points
           .map(
             (r) => [
               r.period,

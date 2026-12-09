@@ -117,12 +117,16 @@ class DatasetPoint {
 }
 
 /// 本次采到的数据。
+///
+/// 两种产出分开装：网页抓取型配方给 records，接口取数型配方给 series（时间序列点），
+/// 两者字段同形，页面上一张表列出来。
 class RecipeDataset {
   final String recipe;
   final String collectedAt;
   final List<String> keywords;
   final int count;
   final List<DatasetPoint> records;
+  final List<DatasetPoint> series;
 
   const RecipeDataset({
     required this.recipe,
@@ -130,6 +134,7 @@ class RecipeDataset {
     required this.keywords,
     required this.count,
     required this.records,
+    required this.series,
   });
 
   factory RecipeDataset.fromJson(Map<String, dynamic> json) => RecipeDataset(
@@ -139,10 +144,16 @@ class RecipeDataset {
             .map((e) => e.toString())
             .toList(),
         count: json['count'] as int? ?? 0,
-        records: (json['records'] as List<dynamic>? ?? [])
-            .map((e) => DatasetPoint.fromJson(e as Map<String, dynamic>))
-            .toList(),
+        records: _points(json['records']),
+        series: _points(json['series']),
       );
+
+  static List<DatasetPoint> _points(Object? raw) => (raw as List<dynamic>? ?? [])
+      .map((e) => DatasetPoint.fromJson(e as Map<String, dynamic>))
+      .toList();
+
+  /// 页面要列的全部数据点：抓取型在前、序列型在后。
+  List<DatasetPoint> get points => [...records, ...series];
 }
 
 /// 一条判定：标准 id、通过与否、证据（证据里带交付包引用）。

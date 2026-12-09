@@ -134,6 +134,57 @@ export const contracts: Contract[] = [
       },
     ],
   },
+  {
+    name: 'cpi-monthly',
+    recipe: 'cpi-monthly-index',
+    description: '一条月度 CPI 记录：期别、指标、数值、口径与转载链路，可直接入库并标注出处。',
+    input: [
+      {
+        name: 'report',
+        type: 'string',
+        doc: '转载库的报表名',
+        constraint: '必填，固定 RPT_ECONOMY_CPI',
+      },
+      {
+        name: 'window',
+        type: 'integer',
+        doc: '取最近多少个月',
+        constraint: '必填，1–120，缺省 12',
+      },
+    ],
+    output: [
+      {
+        name: 'period',
+        type: 'string',
+        doc: '统计期别，形如 2026-11',
+        guarantee: '不重复，按时间升序',
+      },
+      {
+        name: 'indicator',
+        type: 'string',
+        doc: '指标名称',
+        guarantee: '与接口返回一致，不改写',
+      },
+      {
+        name: 'value',
+        type: 'number',
+        doc: '指数值（上年同月=100）',
+        guarantee: '可解析为数字；缺测留空，不按上期补',
+      },
+      {
+        name: 'unit',
+        type: 'string',
+        doc: '计量口径',
+        guarantee: '恒为「上年同月=100」',
+      },
+      {
+        name: 'source',
+        type: 'string',
+        doc: '数据来源',
+        guarantee: '恒为「国家统计局（东方财富数据中心转载）」，转载链路不省略',
+      },
+    ],
+  },
 ]
 
 export function getContract(name: string): Contract | undefined {

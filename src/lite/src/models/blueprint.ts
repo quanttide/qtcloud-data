@@ -117,6 +117,47 @@ export const blueprints: Blueprint[] = [
       },
     ],
   },
+  {
+    name: 'cpi-monthly-fetch',
+    recipe: 'cpi-monthly-index',
+    contract: 'cpi-monthly',
+    description: '按报表名与时间窗向转载库取数，把返回的分月数据整理成一条条记录，来源写成转载链路。',
+    steps: [
+      {
+        name: '查转载库',
+        description:
+          '请求数据中心接口，带 reportName=RPT_ECONOMY_CPI，按报告期倒序取最近若干期；接口无鉴权，不需要会话。',
+        expectation: '返回 JSON，result.data 非空',
+        from: 'source_url',
+        to: 'raw_payload',
+      },
+      {
+        name: '取分月数据',
+        description: '读 result.data 数组；success 为 false 时 message 会写明报表配置问题，按原话记失败原因。',
+        expectation: '拿到 monthly 数组',
+        from: 'raw_payload',
+        to: 'rows',
+        depends: ['查转载库'],
+      },
+      {
+        name: '解析序列',
+        description:
+          '期别取 REPORT_DATE 前七位（2026-11），数值取 NATIONAL_BASE，原始值保留接口字面量；解析不出的行丢掉。',
+        expectation: '每条含期别与数值',
+        from: 'rows',
+        to: 'points',
+        depends: ['取分月数据'],
+      },
+      {
+        name: '记录成型',
+        description: '补指标名、口径与来源标注，来源写全「国家统计局（东方财富数据中心转载）」，按时间升序排列。',
+        expectation: '记录可直接入库，且转载链路写清',
+        from: 'points',
+        to: 'cpi_records',
+        depends: ['解析序列'],
+      },
+    ],
+  },
 ]
 
 export function getBlueprint(name: string): Blueprint | undefined {

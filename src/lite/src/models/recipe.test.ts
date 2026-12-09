@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { categoriesOf, getRecipe, recipes } from './recipe'
 
 describe('Recipe 模型', () => {
-  it('五条配方，slug 唯一', () => {
-    expect(recipes).toHaveLength(5)
-    expect(new Set(recipes.map((recipe) => recipe.slug)).size).toBe(5)
+  it('六条配方，slug 唯一', () => {
+    expect(recipes).toHaveLength(6)
+    expect(new Set(recipes.map((recipe) => recipe.slug)).size).toBe(6)
   })
 
   it('类别是配方自带的数据，代码里不存类别表', () => {
@@ -20,7 +20,7 @@ describe('Recipe 模型', () => {
       'data-engineering 数据工程',
       'macro-data 宏观数据',
     ])
-    expect(groups.map((group) => group.recipes.length)).toEqual([1, 3, 1])
+    expect(groups.map((group) => group.recipes.length)).toEqual([1, 3, 2])
   })
 
   it('归组不依赖写死的类别名：换个类别也照归', () => {

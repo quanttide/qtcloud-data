@@ -30,13 +30,17 @@ const (
 	ArtifactPreReview     = "pre_review"
 )
 
-// Dataset 是包里那份数据：一次采集的记录与它的口径（关键词、时间）。
+// Dataset 是包里那份数据：一次采集的产出与它的口径（关键词、时间）。
+//
+// 两种产出分开装：网页抓取型配方给 records，接口取数型配方给 series（时间序列点）。
+// 两处都留原文与来源，人工校验时按行对得上来源页。
 type Dataset struct {
-	Recipe      string   `json:"recipe"`
-	CollectedAt string   `json:"collected_at"`
-	Keywords    []string `json:"keywords"`
-	Count       int      `json:"count"`
-	Records     []Record `json:"records"`
+	Recipe      string        `json:"recipe"`
+	CollectedAt string        `json:"collected_at"`
+	Keywords    []string      `json:"keywords"`
+	Count       int           `json:"count"`
+	Records     []Record      `json:"records"`
+	Series      []SeriesPoint `json:"series"`
 }
 
 // BundleFile 是包里一个文件的校验记录。
@@ -91,12 +95,17 @@ func Package(recipe RecipeContract, result Result, judgments []Judgment, now tim
 		// 被挡或零命中时给空数组，不落 null：下游按条遍历不用先判空
 		records = []Record{}
 	}
+	series := result.Series
+	if series == nil {
+		series = []SeriesPoint{}
+	}
 	dataset := Dataset{
 		Recipe:      recipe.Slug,
 		CollectedAt: now.UTC().Format(time.RFC3339),
 		Keywords:    result.Keywords,
-		Count:       len(records),
+		Count:       len(records) + len(series),
 		Records:     records,
+		Series:      series,
 	}
 	recipeJSON, err := json.MarshalIndent(map[string]any{"recipe": recipe}, "", "  ")
 	if err != nil {

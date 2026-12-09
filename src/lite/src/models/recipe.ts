@@ -70,6 +70,16 @@ export const recipes: Recipe[] = [
     sourceLabel: '国家数据平台',
   },
   {
+    slug: 'cpi-monthly-index',
+    name: 'CPI 月度指数采集',
+    belongsTo: 'macro-data 宏观数据',
+    status: 'wip',
+    summary:
+      '从东方财富数据中心转载的宏观库取居民消费价格指数（月度、全国同比），整理成可入库、可引用出处的时间序列。',
+    source: 'https://data.eastmoney.com/cjsj/cpi.html',
+    sourceLabel: '东方财富数据中心',
+  },
+  {
     slug: 'data-pipeline-catalog',
     name: '数据管道实施与目录注册',
     belongsTo: 'data-engineering 数据工程',

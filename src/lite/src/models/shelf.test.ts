@@ -3,8 +3,15 @@ import { getRecipe } from './recipe'
 import { allReadiness, shelfReadiness } from './shelf'
 
 describe('上架模型', () => {
-  it('五条配方各有载荷', () => {
-    expect(allReadiness()).toHaveLength(5)
+  it('六条配方各有载荷', () => {
+    expect(allReadiness()).toHaveLength(6)
+  })
+
+  it('CPI 转转载源：契约与蓝图齐，来源标注写转载链路', () => {
+    const { payload } = shelfReadiness(getRecipe('cpi-monthly-index')!)
+    expect(payload.contracts[0].name).toBe('cpi-monthly')
+    expect(payload.steps).toHaveLength(4)
+    expect(payload.contracts[0].output.source.guarantee).toContain('转载')
   })
 
   it('麦肯锡：契约齐、蓝图齐，只差状态确认', () => {

@@ -8,6 +8,8 @@
 
 ## [Unreleased]
 
+### 新增
+- 配方「CPI 月度指数采集」（`cpi-monthly-index`，类别 `macro-data 宏观数据`）：契约 `cpi-monthly`、蓝图 `cpi-monthly-fetch`，来源为东方财富数据中心转载的国家统计局月度数据，来源字段要求写全转载链路。
 - 新增配方「国家统计局 CPI 月度指数采集」（`nbs-cpi-index`，类别 `macro-data 宏观数据`）：契约 `nbs-cpi-monthly` 五个输出字段，蓝图 `nbs-cpi-fetch` 四步（建会话 → 接口取数 → 解析序列 → 记录成型）。库存清单从四条变五条、类别从两个变三个。
 
 ## [0.1.0-beta.3] - 2026-12-09
