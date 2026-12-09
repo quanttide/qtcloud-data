@@ -5,18 +5,42 @@ on:
     tags:
       - 'studio/*'
 
+env:
+  # 配方快照由 provider 从档案仓导出；档案正本在 profile-of-data-engineering
+  PROFILE_REPO: https://github.com/quanttide/quanttide-profile-of-data-engineering.git
+  PROFILE_DIR: ${{ github.workspace }}/profile-src
+  DELIVERY_DIR: ${{ github.workspace }}/profile-src
+  CATALOG_DIR: ${{ github.workspace }}/.quanttide/data/catalog
+
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache-dependency-path: src/provider/go.sum
+
+      # 档案仓是配方正本，只读拉一份再导出
+      - name: Fetch profile
+        run: git clone --depth 1 "$PROFILE_REPO" profile-src
+
+      - name: Export recipe snapshot
+        working-directory: src/provider
+        run: go run ./cmd/qtcloud-export -out ../studio/assets/data
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.44.8'
 
       - run: cd src/studio && flutter pub get
-      - run: cd src/studio && flutter build web --dart-define=APP_VERSION=${GITHUB_REF_NAME#studio/}
+      - name: Build web
+        run: |
+          cd src/studio
+          test -s assets/data/recipes.json
+          flutter build web --dart-define=APP_VERSION=${GITHUB_REF_NAME#studio/}
 
       - uses: manyuanrong/setup-ossutil@v3.0
         with:

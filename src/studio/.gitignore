@@ -42,3 +42,8 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# 配方快照：构建时由 provider 导出覆盖，内容不入仓（保留占位）
+assets/data/recipes.json
+assets/data/recipe-bundles.json
+assets/data/bundles/
