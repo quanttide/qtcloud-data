@@ -13,9 +13,11 @@ concurrency:
 
 env:
   # 配方清单的静态快照由 provider 导出，数据来自档案子模块
-  # 导出步骤在 src/provider 下执行，路径要写绝对的，相对路径会落到子目录里找不到档案
-  PROFILE_DIR: ${{ github.workspace }}/data/profile
-  DELIVERY_DIR: ${{ github.workspace }}/data/profile
+  # 档案不在本仓：配方正本在 profile-of-data-engineering 仓，构建时拉一份过来读。
+  # 导出步骤在 src/provider 下执行，路径写绝对的。
+  PROFILE_REPO: https://github.com/quanttide/quanttide-profile-of-data-engineering.git
+  PROFILE_DIR: ${{ github.workspace }}/profile-src
+  DELIVERY_DIR: ${{ github.workspace }}/profile-src
   CATALOG_DIR: ${{ github.workspace }}/.quanttide/data/catalog
   OSS_BUCKET: qtcloud-data-lite
   OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
@@ -30,8 +32,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -47,6 +47,10 @@ jobs:
       - name: Install
         working-directory: src/lite
         run: npm ci
+
+      # 档案仓是配方正本（配方、契约、蓝图、定稿数据都在里面），只读拉一份
+      - name: Fetch profile
+        run: git clone --depth 1 "$PROFILE_REPO" profile-src
 
       # 导出配方清单与交付包快照：没配 PROVIDER_URL 时页面读它，配了就读接口
       - name: Export recipe snapshot
