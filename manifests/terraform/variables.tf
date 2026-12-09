@@ -21,12 +21,6 @@ variable "image" {
   type        = string
 }
 
-variable "image_digest" {
-  description = "本次构建的镜像 digest。写进函数环境变量：同一 tag 重发时 tag 串不变，靠它让 terraform 看到差异并让 FC 重拉镜像"
-  type        = string
-  default     = ""
-}
-
 variable "fc_memory" {
   description = "FC 函数内存（MB）"
   type        = number
