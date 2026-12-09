@@ -37,7 +37,7 @@ func main() {
 		os.Exit(2)
 	}
 
-	recipes, err := recipeverify.ListRecipes(recipeverify.ProfileDir(), recipeverify.CatalogDir())
+	recipes, err := recipeverify.ListRecipes(recipeverify.ProfileDir(), recipeverify.DeliveryDir(), recipeverify.CatalogDir())
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "✗ 读配方清单失败：%v\n", err)
 		os.Exit(2)

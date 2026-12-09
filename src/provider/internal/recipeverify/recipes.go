@@ -40,7 +40,7 @@ type RecipeSummary struct {
 }
 
 // ListRecipes 扫档案目录列出全部配方，按 slug 排序；单个目录坏掉跳过，不拖垮整页。
-func ListRecipes(profileDir, catalogDir string) ([]RecipeSummary, error) {
+func ListRecipes(profileDir, deliveryDir, catalogDir string) ([]RecipeSummary, error) {
 	entries, err := os.ReadDir(profileDir)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -49,7 +49,10 @@ func ListRecipes(profileDir, catalogDir string) ([]RecipeSummary, error) {
 		return nil, err
 	}
 
-	bundles := bundleCounts(catalogDir)
+	bundles, err := bundleCounts(deliveryDir, catalogDir)
+	if err != nil {
+		return nil, err
+	}
 	recipes := make([]RecipeSummary, 0, len(entries))
 	for _, entry := range entries {
 		if !entry.IsDir() {
@@ -80,23 +83,51 @@ func ListRecipes(profileDir, catalogDir string) ([]RecipeSummary, error) {
 	return recipes, nil
 }
 
-// bundleCounts 数每个配方有多少份交付包；读不到 catalog 就当零。
-func bundleCounts(catalogDir string) map[string]int {
-	counts := map[string]int{}
+// bundleCounts 数每个配方有多少份交付包，口径与交付包列表一致：
+// 交付目录里的定稿目录与历轮 zip 都算（与 GET /recipe-bundles 同一份枚举），
+// catalog 的 registry 再并进去，去重后不会把同一份算两遍。
+func bundleCounts(deliveryDir, catalogDir string) (map[string]int, error) {
+	bundles, err := ListBundles(deliveryDir, catalogDir)
+	if err != nil {
+		return nil, err
+	}
+	counts := make(map[string]int, len(bundles))
+	for _, bundle := range bundles {
+		if bundle.Recipe != "" {
+			counts[bundle.Recipe]++
+		}
+	}
+	// registry 里有、交付目录里没枚举到的（比如只登记未落档的），按登记算一份
+	seen := make(map[string]bool, len(bundles))
+	for _, bundle := range bundles {
+		seen[bundle.Name] = true
+	}
+	for name, recipe := range registryRecipes(catalogDir) {
+		if recipe == "" || seen[name] {
+			continue
+		}
+		counts[recipe]++
+	}
+	return counts, nil
+}
+
+// registryRecipes 读 catalog 的 registry.json：卷名 → 配方 slug。读不到就当没有。
+func registryRecipes(catalogDir string) map[string]string {
+	out := map[string]string{}
 	raw, err := os.ReadFile(filepath.Join(catalogDir, "registry.json"))
 	if err != nil {
-		return counts
+		return out
 	}
 	var registry map[string]struct {
 		Recipe string `json:"recipe"`
 	}
 	if json.Unmarshal(raw, &registry) != nil {
-		return counts
+		return out
 	}
-	for _, volume := range registry {
+	for name, volume := range registry {
 		if volume.Recipe != "" {
-			counts[volume.Recipe]++
+			out[name] = volume.Recipe
 		}
 	}
-	return counts
+	return out
 }

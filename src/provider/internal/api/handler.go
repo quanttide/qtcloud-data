@@ -234,7 +234,7 @@ func (h *Handler) ListRecipeBundles(w http.ResponseWriter, r *http.Request) {
 //
 // 数据云不内置配方内容，这条接口读的是档案：档案里有的才列得出来。
 func (h *Handler) ListRecipes(w http.ResponseWriter, r *http.Request) {
-	recipes, err := recipeverify.ListRecipes(recipeverify.ProfileDir(), recipeverify.CatalogDir())
+	recipes, err := recipeverify.ListRecipes(recipeverify.ProfileDir(), recipeverify.DeliveryDir(), recipeverify.CatalogDir())
 	if err != nil {
 		log.Printf("读取配方清单失败: %v", err)
 		http.Error(w, "failed to list recipes", http.StatusInternalServerError)

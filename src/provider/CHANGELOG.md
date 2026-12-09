@@ -16,6 +16,7 @@
 - FC 上 job 记录改走对象存储（桶 `qtcloud-data-provider`），实例回收不再丢历史 job。
 - 跨域缺省放行名单加 studio 线上域名（`https://data.cloud.quanttide.com`），studio 可直接读接口。
 - FC 上的 `QTCLOUD_DATA_DELIVERY_DIR` 指向镜像内的档案快照（`/app/profile`），`GET /recipe-bundles` 才读得到定稿；指到 `/tmp` 等于永远空列表。
+- `/recipes` 里的 `bundles` 计数改与交付包列表同一口径：数交付目录里的定稿与历轮 zip（有定稿时 zip 不重复计），catalog 的 `registry.json` 只补登记未落档的；原口径只读 catalog，线上 catalog 在临时盘，计数恒为 0。
 
 ### Added
 - `Dockerfile` 与 `.github/workflows/deploy-provider.yml`：provider 首次上线阿里云 FC（函数 `qtcloud-data-prod`，端口 8080），档案快照构建期打进镜像（`PROFILE_DIR=/app/profile`），job store 与 catalog 落 `/tmp`（FC 只有 `/tmp` 可写）。
