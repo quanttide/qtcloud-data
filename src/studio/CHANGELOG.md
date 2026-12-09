@@ -1,6 +1,14 @@
 # Changelog
 
-## [Unreleased]
+## [studio/v0.1.0-beta.5] - 2026-12-09
+
+### 新增
+- 「配方数据」页：按配方列出交付包（配方、采集时间、条数、判定进度、可交付/待审），读 provider 的 `/recipe-bundles`。
+- 交付包详情页：契约验收标准原文、数据表（原始值 raw 与解析值 value 并排、口径与来源逐行）、判定逐条与证据。
+
+### 变更
+- 契约页与蓝图页改读 provider 的 `/recipes`，删掉两份 seed。
+- 没有注入 PROVIDER_URL 时读构建期快照（`assets/data/`），不再兜底 localhost。
 
 ### 变更
 - 契约页与蓝图页改读 provider 的 `/recipes`（数据来自档案目录），删掉 `seed_contracts.json` 与 `seed_blueprints.json`；蓝图详情页不再是独立页，步骤直接列在卡片里。
