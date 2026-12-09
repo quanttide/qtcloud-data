@@ -6,6 +6,13 @@ terraform {
       version = "~> 1.240"
     }
   }
+
+  # 远程状态：OSS（本机与 CI 共用，CI 必须持久化状态）。初始化时通过 -backend-config 指定：
+  #   terraform init \
+  #     -backend-config="bucket=quanttide-terraform-state" \
+  #     -backend-config="key=qtcloud-data/provider.tfstate" \
+  #     -backend-config="region=cn-hangzhou"
+  backend "oss" {}
 }
 
 provider "alicloud" {
@@ -28,7 +35,7 @@ resource "alicloud_oss_bucket" "studio" {
 
   website {
     index_document = "index.html"
-    error_document  = "error.html"
+    error_document = "error.html"
   }
 
   tags = {

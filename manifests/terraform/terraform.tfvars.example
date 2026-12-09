@@ -3,3 +3,7 @@ region      = "cn-hangzhou"
 bucket_name = "qtcloud-data-studio"
 cdn_domain  = "data.cloud.quanttide.com"
 cdn_scope   = "global"
+
+# provider 的 FC 镜像由 deploy-provider.yml 用 TF_VAR_image 注入；
+# 本机 apply provider 资源时自己填一个已推上 ACR 的 tag。
+# image = "crpi-xxxx.cn-hangzhou.personal.cr.aliyuncs.com/quanttide/qtcloud-data-provider:v0.1.0"
