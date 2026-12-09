@@ -57,6 +57,11 @@ jobs:
         working-directory: src/provider
         run: go run ./cmd/qtcloud-export -out ../lite/public/data
 
+      - name: Check snapshot in place
+        run: |
+          echo "public:"; ls -R src/lite/public/data
+          test -f src/lite/public/data/recipes.json
+
       - name: Build
         working-directory: src/lite
         run: npm run build
@@ -69,6 +74,11 @@ jobs:
           endpoint: ${{ env.OSS_ENDPOINT }}
           access-key-id: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
           access-key-secret: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+
+      - name: Check build output
+        run: |
+          echo "dist:"; ls -R src/lite/dist/data || true
+          test -f src/lite/dist/data/recipes.json
 
       - name: Upload long-cache assets
         working-directory: src/lite
@@ -92,10 +102,11 @@ jobs:
           from aliyunsdkcdn.request.v20180510.RefreshObjectCachesRequest import RefreshObjectCachesRequest
           import os
           cli = AcsClient(os.environ['ALIYUN_ACCESS_KEY_ID'], os.environ['ALIYUN_ACCESS_KEY_SECRET'], 'cn-hangzhou')
-          req = RefreshObjectCachesRequest()
-          req.set_ObjectPath('https://${{ env.CDN_DOMAIN }}/')
-          req.set_ObjectType('Directory')
-          cli.do_action_with_exception(req)
+          for path in ['https://${{ env.CDN_DOMAIN }}/', 'https://${{ env.CDN_DOMAIN }}/data/']:
+              req = RefreshObjectCachesRequest()
+              req.set_ObjectPath(path)
+              req.set_ObjectType('Directory')
+              cli.do_action_with_exception(req)
           "
         env:
           ALIYUN_ACCESS_KEY_ID: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
