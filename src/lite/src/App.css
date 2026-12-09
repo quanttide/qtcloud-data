@@ -1,161 +1,222 @@
-.page {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 40px 20px 72px;
-}
-
-.hero {
-  margin-bottom: 36px;
-}
-
-.hero h1 {
-  font-size: 30px;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-}
-
-.hero p {
-  margin-top: 10px;
-  color: #5b6472;
-  line-height: 1.7;
-}
-
-section + section {
-  margin-top: 44px;
-}
-
-.trackHead {
-  margin-bottom: 16px;
-}
-
-.trackHead h2 {
-  font-size: 20px;
-  font-weight: 800;
-  color: #10356b;
-}
-
-.trackHead p {
-  margin-top: 6px;
-  color: #5b6472;
-  font-size: 14px;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 16px;
-}
-
-.card {
-  background: #fff;
-  border: 1px solid #e4e7ee;
-  border-radius: 14px;
-  padding: 18px;
+/* 轻端外壳：顶栏固定、内容一列、底栏页签固定——手机上一屏一屏地做。 */
+.liteApp {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  min-height: 100vh;
+  background: #f6f7fb;
 }
 
-.cardTop {
+.liteAppBar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  padding: 14px 16px;
+  background: #10356b;
+  color: #fff;
 }
 
-.cardTop h3 {
+.liteBrand {
   font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+
+.liteBadge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: #10356b;
+  background: #d7e3f7;
+}
+
+.liteMain {
+  flex: 1;
+  padding: 16px 16px 84px;
+}
+
+.liteTabBar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  border-top: 1px solid #e4e7ee;
+  background: #fff;
+}
+
+.liteTab {
+  flex: 1;
+  padding: 14px 0;
+  text-align: center;
+  font-size: 15px;
+  color: #5b6472;
+  text-decoration: none;
+}
+
+.liteTabActive {
+  color: #10356b;
   font-weight: 800;
 }
 
-.badge {
-  font-size: 12px;
-  font-weight: 700;
-  padding: 3px 9px;
-  border-radius: 999px;
-  white-space: nowrap;
+.litePage h1 {
+  font-size: 22px;
+  font-weight: 800;
+  color: #10356b;
 }
 
-.badge.online {
-  color: #1c6b3f;
-  background: #e3f5ea;
+.liteNote {
+  margin: 8px 0 18px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #5b6472;
 }
 
-.badge.wip {
-  color: #8a5a12;
-  background: #fbf0dc;
+.liteTrack + .liteTrack {
+  margin-top: 28px;
 }
 
-.level {
-  align-self: flex-start;
+.liteTrackHead h2 {
+  font-size: 17px;
+  font-weight: 800;
+  color: #10356b;
+}
+
+.liteTrackHead p {
+  margin: 4px 0 12px;
+  font-size: 13px;
+  color: #5b6472;
+}
+
+.liteList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.liteItem {
+  background: #fff;
+  border: 1px solid #e4e7ee;
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+
+.liteItem a {
+  color: inherit;
+  text-decoration: none;
+  display: block;
+}
+
+.liteItem h3 {
+  margin: 4px 0 6px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.liteItem p {
+  font-size: 14px;
+  line-height: 1.7;
+  color: #3d4452;
+}
+
+.liteTag {
   font-size: 12px;
   color: #5b6472;
   background: #f1f3f8;
   border-radius: 6px;
   padding: 2px 8px;
+  display: inline-block;
 }
 
-.audience {
-  font-size: 13px;
-  color: #5b6472;
-  line-height: 1.6;
-}
-
-.summary {
+.liteSummary {
+  margin: 8px 0 0;
   font-size: 14px;
   line-height: 1.7;
+  color: #3d4452;
 }
 
-.modules {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.module {
-  font-size: 12px;
-  color: #2c3a52;
-  background: #eef2f9;
-  border-radius: 6px;
-  padding: 3px 8px;
-}
-
-.go {
-  margin-top: 4px;
-  align-self: flex-start;
-  color: #fff;
-  background: #10356b;
-  border-radius: 8px;
-  padding: 8px 14px;
+.liteSteps {
+  margin: 14px 0 0;
+  padding-left: 20px;
   font-size: 14px;
+  line-height: 1.8;
+  color: #3d4452;
+}
+
+.liteBack {
+  display: inline-block;
+  margin-bottom: 10px;
+  font-size: 14px;
+  color: #10356b;
   text-decoration: none;
 }
 
-.go:hover {
-  background: #1a4a92;
-}
-
-/* 课件预览：次级动作，与「去上课」区分——它不进学员端，只看这门课长什么样 */
-.preview {
-  margin-top: 8px;
-  align-self: flex-start;
+.liteSource {
+  display: inline-block;
+  margin-top: 16px;
+  padding: 8px 14px;
+  font-size: 14px;
   color: #10356b;
   background: #eef3fb;
   border: 1px solid #c9d8f0;
   border-radius: 8px;
-  padding: 8px 14px;
-  font-size: 14px;
   text-decoration: none;
 }
 
-.preview:hover {
-  background: #dde8f8;
+.liteFoot {
+  margin-top: 24px;
+  font-size: 13px;
+  color: #5b6472;
 }
 
-.steps {
-  margin: 12px 0 0;
+/* 上架页：一条方案一块，缺口直接摊开，载荷折叠 */
+.liteMeta {
+  margin: 6px 0;
+  font-size: 13px;
+  color: #5b6472;
+}
+
+.liteMeta code {
+  font-size: 12px;
+  background: #f1f3f8;
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+.liteGap {
+  margin: 8px 0 0;
   padding-left: 20px;
-  color: #3d4452;
-  font-size: 14px;
-  line-height: 1.8;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #8a5a12;
+}
+
+.liteReady {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1c6b3f;
+}
+
+.litePayload {
+  margin-top: 10px;
+  font-size: 13px;
+  color: #5b6472;
+}
+
+.litePayload pre {
+  margin: 8px 0 0;
+  padding: 10px;
+  overflow-x: auto;
+  font-size: 12px;
+  line-height: 1.6;
+  background: #f6f7fb;
+  border-radius: 8px;
 }

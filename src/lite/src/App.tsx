@@ -1,53 +1,30 @@
-import { solutions, directions, type Solution } from './solutions'
+// 外壳：顶栏 + 页签路由 + 底栏，页面不各自画外壳。
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import AppBar from './components/AppBar'
+import TabBar from './components/TabBar'
+import Catalog from './pages/Catalog'
+import Shelf from './pages/Shelf'
+import SolutionDetail from './pages/SolutionDetail'
+import { ROUTE_PATHS } from './routes'
 import './App.css'
 
-function SolutionCard({ solution }: { solution: Solution }) {
+function App() {
   return (
-    <article className="card">
-      <div className="cardTop">
-        <h3>{solution.name}</h3>
+    <BrowserRouter>
+      <div className="liteApp">
+        <AppBar />
+        <main className="liteMain">
+          <Routes>
+            <Route path={ROUTE_PATHS.catalog} element={<Catalog />} />
+            <Route path={ROUTE_PATHS.solutionDetail} element={<SolutionDetail />} />
+            <Route path={ROUTE_PATHS.shelf} element={<Shelf />} />
+            <Route path="*" element={<Navigate to={ROUTE_PATHS.catalog} replace />} />
+          </Routes>
+        </main>
+        <TabBar />
       </div>
-      <p className="summary">{solution.summary}</p>
-      <ol className="steps">
-        {solution.steps.map((step) => (
-          <li key={step}>{step}</li>
-        ))}
-      </ol>
-      {solution.source && (
-        <a className="preview" href={solution.source} target="_blank" rel="noopener">
-          {solution.sourceLabel} →
-        </a>
-      )}
-    </article>
+    </BrowserRouter>
   )
 }
 
-export default function App() {
-  return (
-    <main className="page">
-      <header className="hero">
-        <h1>量潮数据 · 解决方案清单</h1>
-        <p>
-          quanttide-data 领域积累的在研方案，按方向、方案、步骤三层展开；方法本体在
-          data handbook，这里只存定位、步骤与事实源入口。
-        </p>
-      </header>
-
-      {directions.map((group) => (
-        <section key={group.key} aria-labelledby={`dir-${group.key}`}>
-          <div className="trackHead">
-            <h2 id={`dir-${group.key}`}>{group.label}</h2>
-            <p>{group.note}</p>
-          </div>
-          <div className="grid">
-            {solutions
-              .filter((solution) => solution.direction === group.key)
-              .map((solution) => (
-                <SolutionCard key={solution.name} solution={solution} />
-              ))}
-          </div>
-        </section>
-      ))}
-    </main>
-  )
-}
+export default App

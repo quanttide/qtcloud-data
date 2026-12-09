@@ -1,41 +1,33 @@
 import '@testing-library/jest-dom/vitest'
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
 import App from './App'
-import { solutions, directions } from './solutions'
 
-describe('数据解决方案清单', () => {
-  it('两个方向：营销管理在前、数据工程在后', () => {
+afterEach(() => cleanup())
+
+describe('外壳三件套', () => {
+  it('顶栏写应用名，底栏两个页签', () => {
+    window.history.pushState({}, '', '/')
     render(<App />)
 
-    const headings = screen.getAllByRole('heading', { level: 2 })
-    expect(headings.map((h) => h.textContent)).toEqual(['营销管理', '数据工程'])
-    expect(directions.map((d) => d.key)).toEqual(['market-management', 'data-engineering'])
+    expect(screen.getByText('量潮数据云 Lite')).toBeInTheDocument()
+    const tabs = screen.getAllByRole('link', { name: /清单|上架/ })
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['清单', '上架'])
   })
 
-  it('四个方案在架', () => {
+  it('页内详情不上栏，未知路径回清单', () => {
+    window.history.pushState({}, '', '/whatever')
     render(<App />)
 
-    expect(solutions).toHaveLength(4)
-    expect(screen.getAllByText(/data handbook|营销管理/).length).toBeGreaterThan(0)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('解决方案清单')
+    expect(screen.getAllByRole('link', { name: /清单|上架/ })).toHaveLength(2)
   })
 
-  it('麦肯锡方案属营销管理，六步实做方案', () => {
+  it('点页签切到上架页', () => {
+    window.history.pushState({}, '', '/')
     render(<App />)
 
-    const card = screen.getByText('获取麦肯锡官网的营销案例').closest('article') as HTMLElement
-    expect(card).toHaveTextContent('可达性探测')
-    expect(solutions[0].direction).toBe('market-management')
-    expect(solutions[0].steps).toHaveLength(6)
-  })
-
-  it('data handbook 方案带事实源入口', () => {
-    render(<App />)
-
-    const previews = screen.getAllByRole('link', { name: /data handbook/ })
-    expect(previews).toHaveLength(3)
-    for (const link of previews) {
-      expect(link.getAttribute('href')).toMatch(/quanttide\/quanttide-data\/blob\/main\/docs\/handbook\//)
-    }
+    fireEvent.click(screen.getByRole('link', { name: '上架' }))
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('上架')
   })
 })
