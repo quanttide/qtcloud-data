@@ -10,6 +10,7 @@ import { cpiRecord, stubFetch } from '../test/fixture'
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
 })
 
 function renderDetail(slug: string) {
@@ -32,6 +33,7 @@ function renderCatalog() {
 
 describe('清单页', () => {
   beforeEach(() => {
+    vi.stubEnv('VITE_PROVIDER_URL', 'http://provider.test')
     vi.stubGlobal('fetch', stubFetch([cpiRecord()]))
   })
 
@@ -45,6 +47,7 @@ describe('清单页', () => {
   })
 
   it('接口失败时空态并说明不兜底', async () => {
+    vi.stubEnv('VITE_PROVIDER_URL', 'http://provider.test')
     vi.stubGlobal('fetch', stubFetch({}, 500))
     renderCatalog()
     await waitFor(() =>
@@ -55,6 +58,7 @@ describe('清单页', () => {
   })
 
   it('档案里没有配方时说明怎么产生', async () => {
+    vi.stubEnv('VITE_PROVIDER_URL', 'http://provider.test')
     vi.stubGlobal('fetch', stubFetch([]))
     renderCatalog()
     await waitFor(() =>
@@ -65,6 +69,7 @@ describe('清单页', () => {
 
 describe('详情页', () => {
   beforeEach(() => {
+    vi.stubEnv('VITE_PROVIDER_URL', 'http://provider.test')
     vi.stubGlobal('fetch', stubFetch([cpiRecord()]))
   })
 

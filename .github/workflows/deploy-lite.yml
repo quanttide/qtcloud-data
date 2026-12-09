@@ -55,12 +55,12 @@ jobs:
       # 导出配方清单与交付包快照：没配 PROVIDER_URL 时页面读它，配了就读接口
       - name: Export recipe snapshot
         working-directory: src/provider
-        run: go run ./cmd/qtcloud-export -out ../lite/public/data
+        run: go run ./cmd/qtcloud-export -out ../lite/src/data
 
       - name: Check snapshot in place
         run: |
-          echo "public:"; ls -R src/lite/public/data
-          test -f src/lite/public/data/recipes.json
+          echo "snapshot:"; ls -R src/lite/src/data
+          test -s src/lite/src/data/recipes.json
 
       - name: Build
         working-directory: src/lite
@@ -77,8 +77,8 @@ jobs:
 
       - name: Check build output
         run: |
-          echo "dist:"; ls -R src/lite/dist/data || true
-          test -f src/lite/dist/data/recipes.json
+          echo "dist:"; ls src/lite/dist
+          grep -q "cpi-monthly-index" src/lite/dist/assets/*.js
 
       - name: Upload long-cache assets
         working-directory: src/lite
@@ -86,13 +86,6 @@ jobs:
           ossutil cp dist/ oss://${{ env.OSS_BUCKET }}/ -r -f \
             --exclude "index.html" --exclude "404.html" \
             --meta "Cache-Control:public,max-age=31536000"
-
-      # 快照单独传一次：数据要短缓存，随代码长缓存会读到旧配方
-      - name: Upload recipe snapshot
-        working-directory: src/lite
-        run: |
-          ossutil cp dist/data/ oss://${{ env.OSS_BUCKET }}/data/ -r -f \
-            --meta "Cache-Control:public,max-age=60"
 
       - name: Upload entry files
         working-directory: src/lite

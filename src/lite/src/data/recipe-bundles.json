@@ -1,0 +1,12 @@
+[
+  {
+    "name": "cpi-monthly-index",
+    "recipe": "cpi-monthly-index",
+    "generated_at": "2026-12-09T11:46:28Z",
+    "progress": "5/5",
+    "count": 12,
+    "artifact_type": "final_delivery",
+    "path": "/home/iguo/repos/quanttide/domains/quanttide-data/data/profile/cpi-monthly-index",
+    "size": 0
+  }
+]

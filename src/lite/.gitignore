@@ -1,3 +1,5 @@
 
 # 导出快照：由 provider 的 qtcloud-export 在构建时生成，不入仓
 public/data/
+
+# 快照由 provider 导出到 src/data，占位文件入仓，内容不入仓

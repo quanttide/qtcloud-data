@@ -1,0 +1,245 @@
+{
+  "name": "cpi-monthly-index",
+  "recipe": {
+    "recipe": {
+      "slug": "cpi-monthly-index",
+      "name": "CPI 月度指数采集",
+      "belongsTo": "macro-data 宏观数据",
+      "status": "wip",
+      "summary": "从东方财富数据中心转载的宏观库取居民消费价格指数（月度、全国同比），整理成可入库、可引用出处的时间序列。",
+      "source": "https://data.eastmoney.com/cjsj/cpi.html",
+      "sourceLabel": "东方财富数据中心",
+      "acceptance": [
+        {
+          "id": "reachable",
+          "standard": "转载库接口能返回数据",
+          "check": "请求取数接口并解析出月度点",
+          "evidence": "状态码、耗时、解析出的点数"
+        },
+        {
+          "id": "series-window",
+          "standard": "近 12 个月齐全",
+          "check": "以末点往前推 12 个月查缺口",
+          "evidence": "缺哪些期别"
+        },
+        {
+          "id": "values-numeric",
+          "standard": "每个点的数值能解析为数字",
+          "check": "逐点解析，缺测与失败分开数",
+          "evidence": "缺测数、解析失败数、一个样本"
+        },
+        {
+          "id": "fields",
+          "standard": "期别/指标/数值/口径/来源都不缺",
+          "check": "逐点数字段",
+          "evidence": "缺任一项的条数"
+        },
+        {
+          "id": "provenance",
+          "standard": "来源标注写清转载链路",
+          "check": "逐点核来源串，漏写转载即不通过",
+          "evidence": "异常条数"
+        }
+      ],
+      "input": [
+        {
+          "name": "report",
+          "type": "string",
+          "doc": "转载库的报表名",
+          "constraint": "必填，固定 RPT_ECONOMY_CPI"
+        },
+        {
+          "name": "window",
+          "type": "integer",
+          "doc": "取最近多少个月",
+          "constraint": "必填，1–120，缺省 12"
+        }
+      ],
+      "output": [
+        {
+          "name": "period",
+          "type": "string",
+          "doc": "统计期别，形如 2026-11",
+          "guarantee": "不重复，按时间升序"
+        },
+        {
+          "name": "indicator",
+          "type": "string",
+          "doc": "指标名称",
+          "guarantee": "与接口返回一致，不改写"
+        },
+        {
+          "name": "value",
+          "type": "number",
+          "doc": "指数值（上年同月=100）",
+          "guarantee": "可解析为数字；缺测留空，不按上期补"
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "doc": "计量口径",
+          "guarantee": "恒为「上年同月=100」"
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "doc": "数据来源",
+          "guarantee": "恒为「国家统计局（东方财富数据中心转载）」，转载链路不省略"
+        }
+      ],
+      "contract": "cpi-monthly"
+    }
+  },
+  "dataset": {
+    "recipe": "cpi-monthly-index",
+    "collected_at": "2026-12-09T11:46:28Z",
+    "keywords": [
+      "RPT_ECONOMY_CPI"
+    ],
+    "count": 12,
+    "records": [],
+    "series": [
+      {
+        "period": "2025-12",
+        "indicator": "居民消费价格指数（全国，同比）",
+        "value": 100.8,
+        "unit": "上年同月=100",
+        "source": "国家统计局（东方财富数据中心转载）",
+        "raw": "100.8"
+      },
+      {
+        "period": "2026-01",
+        "indicator": "居民消费价格指数（全国，同比）",
+        "value": 100.2,
+        "unit": "上年同月=100",
+        "source": "国家统计局（东方财富数据中心转载）",
+        "raw": "100.2"
+      },
+      {
+        "period": "2026-02",
+        "indicator": "居民消费价格指数（全国，同比）",
+        "value": 101.3,
+        "unit": "上年同月=100",
+        "source": "国家统计局（东方财富数据中心转载）",
+        "raw": "101.3"
+      },
+      {
+        "period": "2026-03",
+        "indicator": "居民消费价格指数（全国，同比）",
+        "value": 101,
+        "unit": "上年同月=100",
+        "source": "国家统计局（东方财富数据中心转载）",
+        "raw": "101"
+      },
+      {
+        "period": "2026-04",
+        "indicator": "居民消费价格指数（全国，同比）",
+        "value": 101.2,
+        "unit": "上年同月=100",
+        "source": "国家统计局（东方财富数据中心转载）",
+        "raw": "101.2"
+      },
+      {
+        "period": "2026-05",
+        "indicator": "居民消费价格指数（全国，同比）",
+        "value": 101.2,
+        "unit": "上年同月=100",
+        "source": "国家统计局（东方财富数据中心转载）",
+        "raw": "101.2"
+      },
+      {
+        "period": "2026-06",
+        "indicator": "居民消费价格指数（全国，同比）",
+        "value": 101,
+        "unit": "上年同月=100",
+        "source": "国家统计局（东方财富数据中心转载）",
+        "raw": "101"
+      },
+      {
+        "period": "2026-07",
+        "indicator": "居民消费价格指数（全国，同比）",
+        "value": 100.5,
+        "unit": "上年同月=100",
+        "source": "国家统计局（东方财富数据中心转载）",
+        "raw": "100.5"
+      },
+      {
+        "period": "2026-08",
+        "indicator": "居民消费价格指数（全国，同比）",
+        "value": 100.8,
+        "unit": "上年同月=100",
+        "source": "国家统计局（东方财富数据中心转载）",
+        "raw": "100.8"
+      },
+      {
+        "period": "2026-09",
+        "indicator": "居民消费价格指数（全国，同比）",
+        "value": 100.9,
+        "unit": "上年同月=100",
+        "source": "国家统计局（东方财富数据中心转载）",
+        "raw": "100.9"
+      },
+      {
+        "period": "2026-10",
+        "indicator": "居民消费价格指数（全国，同比）",
+        "value": 100.7,
+        "unit": "上年同月=100",
+        "source": "国家统计局（东方财富数据中心转载）",
+        "raw": "100.7"
+      },
+      {
+        "period": "2026-11",
+        "indicator": "居民消费价格指数（全国，同比）",
+        "value": 100.6,
+        "unit": "上年同月=100",
+        "source": "国家统计局（东方财富数据中心转载）",
+        "raw": "100.6"
+      }
+    ]
+  },
+  "manifest": {
+    "bundle": "cpi-monthly-index-20261209T114628Z",
+    "recipe": "cpi-monthly-index",
+    "generated_at": "2026-12-09T11:46:28Z",
+    "progress": "5/5",
+    "files": [
+      {
+        "name": "contract.json",
+        "bytes": 1146,
+        "sha256": "6bfe65bf5472f0248555034cd24cfc61f61ee4a045f6eadf38180847e4cd4fc7"
+      },
+      {
+        "name": "dataset.json",
+        "bytes": 3234,
+        "sha256": "14b301bc0ce756c648dd315ffee5adc6dcf4c6102c8d7d2f04ce7deffb98ca18"
+      }
+    ],
+    "judgments": [
+      {
+        "criterion": "reachable",
+        "passed": true,
+        "evidence": "取数入口 python3 fetch_cpi.py --stdout → 181ms；解析出记录 0 条、序列点 12 个"
+      },
+      {
+        "criterion": "series-window",
+        "passed": true,
+        "evidence": "近 12 个月齐全，2025-12 至 2026-11，无缺口（共 12 个点）"
+      },
+      {
+        "criterion": "values-numeric",
+        "passed": true,
+        "evidence": "共 12 个点；缺测 0 个；数值解析失败 0 个；样本 2026-11 原始值 100.6 → 100.6"
+      },
+      {
+        "criterion": "fields",
+        "passed": true,
+        "evidence": "共 12 条产出（记录 0、序列点 12）；缺字段的 0 条"
+      },
+      {
+        "criterion": "provenance",
+        "passed": true,
+        "evidence": "来源标注与声明的「国家统计局（东方财富数据中心转载）」一致 12/12；不一致 0 个，其中漏写转载链路 0 个"
+      }
+    ]
+  }
+}

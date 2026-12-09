@@ -5,12 +5,14 @@ import App from './App'
 import { cpiRecord, stubFetch } from './test/fixture'
 
 beforeEach(() => {
-  vi.stubGlobal('fetch', stubFetch([cpiRecord()]))
+  vi.stubEnv('VITE_PROVIDER_URL', 'http://provider.test')
+    vi.stubGlobal('fetch', stubFetch([cpiRecord()]))
 })
 
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
 })
 
 describe('外壳三件套', () => {

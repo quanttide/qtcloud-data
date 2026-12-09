@@ -9,6 +9,7 @@ import { cpiRecord, stubFetch } from '../test/fixture'
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
 })
 
 function renderShelf() {
@@ -21,6 +22,7 @@ function renderShelf() {
 
 describe('上架页', () => {
   beforeEach(() => {
+    vi.stubEnv('VITE_PROVIDER_URL', 'http://provider.test')
     vi.stubGlobal('fetch', stubFetch([cpiRecord()]))
   })
 
@@ -35,6 +37,7 @@ describe('上架页', () => {
   })
 
   it('档案里没有配方时不出载荷', async () => {
+    vi.stubEnv('VITE_PROVIDER_URL', 'http://provider.test')
     vi.stubGlobal('fetch', stubFetch([]))
     renderShelf()
     await waitFor(() =>

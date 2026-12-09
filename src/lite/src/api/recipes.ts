@@ -76,15 +76,23 @@ export interface RecipeRecord {
 /**
  * 数据来源两种，都是同一批数据：
  * 1. 配了 provider 基址（VITE_PROVIDER_URL）→ 直接读接口；
- * 2. 没配 → 读同域静态快照 `data/recipes.json`，由 provider 的导出命令在构建时生成。
- * 前者要后端在线，后者让静态站独立可用；数据都来自档案目录，不是手写常量。
+ * 2. 没配 → 用构建时打进来的快照 `src/data/recipes.json`，由 provider 的导出命令生成。
+ * 前者要后端在线，后者让静态站独立可用；两种都来自档案目录，不是手写常量。
  */
-const RAW_BASE = (import.meta.env.VITE_PROVIDER_URL ?? '').trim()
-const BASE_URL = RAW_BASE.replace(/\/$/, '')
-const SNAPSHOT = `${import.meta.env.BASE_URL}data/recipes.json`
+import snapshot from '../data/recipes.json'
+
+/** 每次调用都读一次：测试可以换掉环境变量，不必重新加载模块 */
+function baseUrl(): string {
+  return (import.meta.env.VITE_PROVIDER_URL ?? '').trim().replace(/\/$/, '')
+}
 
 export async function fetchRecipes(signal?: AbortSignal): Promise<RecipeRecord[]> {
-  const url = BASE_URL === '' ? SNAPSHOT : `${BASE_URL}/recipes`
+  const base = baseUrl()
+  // 没配后端就用构建时的快照，连请求都省了
+  if (base === '') {
+    return normalize(snapshot as unknown as RecipeRecord[])
+  }
+  const url = `${base}/recipes`
   let response: Response
   try {
     response = await fetch(url, { signal })
@@ -96,7 +104,11 @@ export async function fetchRecipes(signal?: AbortSignal): Promise<RecipeRecord[]
   if (!response.ok) {
     throw new Error(`读取配方清单失败：${response.status}（${url}）`)
   }
-  const rows = (await response.json()) as RecipeRecord[]
+  return normalize((await response.json()) as RecipeRecord[])
+}
+
+/** 补齐缺省字段：接口与快照两个来源形状一致，缺的都是空数组 */
+function normalize(rows: RecipeRecord[]): RecipeRecord[] {
   return rows.map((row) => ({
     ...row,
     recipe: {
