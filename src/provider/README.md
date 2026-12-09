@@ -10,6 +10,8 @@
 - `POST /blueprints/{name}/runs`：执行一次带 `resource` 的 Blueprint pipeline。
 - `GET /process/jobs`：返回 Provider 侧执行记录。
 - `GET /process/jobs/{id}`：返回单条执行记录、输入输出和 step 详情。
+- `GET /recipe-bundles`：交付包列表（配方、采集时间、条数、判定进度、artifact_type），Studio 的「配方数据」页读它。
+- `GET /recipe-bundles/{name}`：包内 `recipe.json` / `dataset.json` / `manifest.json` 原文，供人工逐条校验。
 
 ## 配方验证任务
 

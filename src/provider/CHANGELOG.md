@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 ### Added
+- 只读接口 `GET /recipe-bundles` 与 `GET /recipe-bundles/{name}`：交付包列表与包内三份原文，供 Studio 展示与人工校验。
+- `Judgment` 的 JSON 字段改为 `criterion` / `passed` / `evidence`，与 qtdata 的 acceptance 请求体同形，交付包 manifest 直接可读。
 - 新配方 `nbs-cpi-index`（国家统计局 CPI 月度指数采集）：接口型采集器走国家数据平台 `QueryData`，判定集 `reachable` / `series-window` / `values-numeric` / `fields` / `provenance`。
 - 判定按配方分派（`judgeSets`）：同一个标准 id 在不同配方下读不同字段，网页抓取读 Records，接口取数读 Series。
 - `Result` 增加 `Series`（序列点）与显式 `Blocked`/`BlockedWhy`：被挡原因由采集器写明，判定层统一加「被挡：」前缀，不再各处重复。
