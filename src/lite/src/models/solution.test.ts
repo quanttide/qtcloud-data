@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  belongsTo,
-  directions,
-  getSolution,
-  shelfReadiness,
-  solutions,
-  solutionsOf,
-  toShelfRecipe,
-} from './solution'
+import { belongsTo, directions, getSolution, solutions, solutionsOf } from './solution'
 
 describe('方案模型', () => {
   it('四个方案，slug 唯一', () => {
@@ -29,31 +21,5 @@ describe('方案模型', () => {
   it('归属串与货架口径一致', () => {
     expect(belongsTo('market-management')).toBe('market-management 营销管理')
     expect(belongsTo('data-engineering')).toBe('data-engineering 数据工程')
-  })
-
-  it('配方形状只带货架字段，事实源入口不上架', () => {
-    const recipe = toShelfRecipe(solutions[0])
-    expect(Object.keys(recipe).sort()).toEqual(
-      ['belongsTo', 'name', 'slug', 'status', 'steps', 'summary'].sort(),
-    )
-    expect(recipe.slug).toBe('market-management')
-  })
-
-  it('在研方案上架缺一条：状态未确认', () => {
-    const { missing } = shelfReadiness(solutions[0])
-    expect(missing).toEqual(['状态未确认：库存标在研，货架只摆已确认'])
-  })
-
-  it('状态转 live 后无缺口', () => {
-    const live = { ...solutions[0], status: 'live' as const }
-    expect(shelfReadiness(live).missing).toEqual([])
-  })
-
-  it('缺摘要与步骤各自记一条', () => {
-    const bare = { ...solutions[0], status: 'live' as const, summary: '', steps: [] }
-    expect(shelfReadiness(bare).missing).toEqual([
-      '缺摘要：货架列表只凭摘要判断要不要点进去',
-      '缺步骤：客户取用靠步骤照做',
-    ])
   })
 })

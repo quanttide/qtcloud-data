@@ -45,14 +45,34 @@ describe('清单页', () => {
   })
 })
 
-describe('详情页', () => {
-  it('麦肯锡方案六步，且不带事实源入口', () => {
+describe('方案详情页', () => {
+  it('三段分开：交付结构、数据流、作业步骤', () => {
+    const { container } = renderDetail('market-management')
+
+    const headings = screen.getAllByRole('heading', { level: 2 })
+    expect(headings.map((h) => h.textContent)).toEqual(['交付结构', '数据流', '作业步骤'])
+    expect(container.querySelector('.liteSteps')?.querySelectorAll('li')).toHaveLength(6)
+  })
+
+  it('契约与蓝图各自链到自己的页', () => {
     renderDetail('market-management')
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('获取麦肯锡官网的营销案例')
-    expect(screen.getAllByRole('listitem')).toHaveLength(6)
-    expect(screen.getByText(/可达性探测/)).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /data handbook/ })).toBeNull()
+    expect(screen.getByRole('link', { name: /^mckinsey-marketing-case/ })).toHaveAttribute(
+      'href',
+      '/contracts/mckinsey-marketing-case',
+    )
+    expect(screen.getByRole('link', { name: /^mckinsey-case-collection/ })).toHaveAttribute(
+      'href',
+      '/blueprints/mckinsey-case-collection',
+    )
+  })
+
+  it('没契约没蓝图的方案如实说缺，不补白', () => {
+    const { container } = renderDetail('data-requirement-clarification')
+
+    expect(screen.getByText(/还没有契约/)).toBeInTheDocument()
+    expect(screen.getByText(/还没有蓝图/)).toBeInTheDocument()
+    expect(container.querySelectorAll('.liteEmpty')).toHaveLength(2)
   })
 
   it('data handbook 三条方案带事实源入口', () => {

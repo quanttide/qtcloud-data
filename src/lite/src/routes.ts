@@ -3,6 +3,8 @@
 export const ROUTE_PATHS = {
   catalog: '/',
   solutionDetail: '/solutions/:slug',
+  contractDetail: '/contracts/:name',
+  blueprintDetail: '/blueprints/:name',
   shelf: '/shelf',
 } as const
 

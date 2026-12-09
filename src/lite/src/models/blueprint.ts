@@ -1,0 +1,125 @@
+/**
+ * 蓝图模型：一个 workflow——数据从哪来、经过哪几步、每步产出什么。
+ *
+ * 步骤执行语义按 handbook：列表顺序即串行顺序，depends 优先于列表顺序，
+ * from/to 是数据流的输入与输出。蓝图 MUST 引用一份已存在的契约。
+ */
+
+export interface BlueprintStep {
+  name: string
+  /** 这步干什么、不合规的数据怎么处理 */
+  description?: string
+  /** 完成后的预期产出，描述性验收，不是自动断言 */
+  expectation?: string
+  /** 输入数据 */
+  from?: string
+  /** 输出数据 */
+  to?: string
+  /** 前置步骤名；执行时先于本步完成 */
+  depends?: string[]
+}
+
+export interface Blueprint {
+  name: string
+  /** 归属方案 slug */
+  recipe: string
+  description?: string
+  /** 引用的契约名 */
+  contract: string
+  steps: BlueprintStep[]
+}
+
+export const blueprints: Blueprint[] = [
+  {
+    name: 'mckinsey-case-collection',
+    recipe: 'market-management',
+    description: '把官网 insights 列表页跑成一条条案例记录：先探可达，再抓列表，筛选后回详情补元数据。',
+    contract: 'mckinsey-marketing-case',
+    steps: [
+      {
+        name: '可达性探测',
+        description: '国际站不可达则改走中国站；带上浏览器 User-Agent，默认 UA 被拒。',
+        expectation: '拿到一个能返回 200 的站点入口',
+        from: 'site',
+        to: 'entry_url',
+      },
+      {
+        name: '列表抓取',
+        description: '/insights 列表页为 WordPress 结构，从标题链接提取条目，URL 原样保留。',
+        expectation: '列表页上的全部条目，一条不漏',
+        from: 'entry_url',
+        to: 'raw_items',
+      },
+      {
+        name: '主题筛选',
+        description: '按关键词命中的主题过滤，不命中的条目丢弃。',
+        expectation: '命中条目带 theme 字段',
+        from: 'raw_items',
+        to: 'matched_items',
+        depends: ['列表抓取'],
+      },
+      {
+        name: '详情补元数据',
+        description: '进详情页取发布日期，与列表字段合并成案例记录；不复制正文。',
+        expectation: '每条案例记录字段齐全，取不到的留空',
+        from: 'matched_items',
+        to: 'case_records',
+        depends: ['主题筛选'],
+      },
+    ],
+  },
+]
+
+export function getBlueprint(name: string): Blueprint | undefined {
+  return blueprints.find((blueprint) => blueprint.name === name)
+}
+
+export function blueprintsOf(recipe: string): Blueprint[] {
+  return blueprints.filter((blueprint) => blueprint.recipe === recipe)
+}
+
+/** 按 depends 与列表顺序排出执行次序；成环时只给出排得出的那些步。 */
+export function executionOrder(blueprint: Blueprint): BlueprintStep[] {
+  const pending = [...blueprint.steps]
+  const done = new Set<string>()
+  const ordered: BlueprintStep[] = []
+
+  while (pending.length > 0) {
+    const index = pending.findIndex((step) =>
+      (step.depends ?? []).every(
+        (dep) => done.has(dep) || !blueprint.steps.some((s) => s.name === dep),
+      ),
+    )
+    if (index === -1) break
+    const [step] = pending.splice(index, 1)
+    done.add(step.name)
+    ordered.push(step)
+  }
+  return ordered
+}
+
+/** 蓝图的缺口：契约不存在、步骤没名、depends 悬空或成环 */
+export function blueprintIssues(blueprint: Blueprint, contractNames: string[]): string[] {
+  const issues: string[] = []
+  if (!contractNames.includes(blueprint.contract)) {
+    issues.push(`引用的契约 ${blueprint.contract} 不存在`)
+  }
+  if (blueprint.steps.length === 0) {
+    issues.push('没有步骤：蓝图至少要跑一步')
+    return issues
+  }
+
+  const names = blueprint.steps.map((step) => step.name)
+  for (const step of blueprint.steps) {
+    if (!step.name) issues.push('有步骤缺名字')
+    for (const dep of step.depends ?? []) {
+      if (dep === step.name) issues.push(`${step.name} 依赖自己`)
+      else if (!names.includes(dep)) issues.push(`${step.name} 依赖的 ${dep} 不在步骤里`)
+    }
+  }
+
+  if (executionOrder(blueprint).length !== blueprint.steps.length) {
+    issues.push('步骤依赖成环，排不出执行顺序')
+  }
+  return issues
+}

@@ -20,7 +20,15 @@
 | 清单 | `/` | 按方向（营销管理、数据工程）分组列方案；一条方案的步骤与事实源入口在 `/solutions/{slug}` |
 | 上架 | `/shelf` | 每条方案要交给货架的那份载荷，以及还差哪几样才摆得上 |
 
-页内路由（`/solutions/{slug}`）不上栏。
+页内路由不上栏：一条方案拆成三样，各自单独一页。
+
+| 页内路由 | 是什么 |
+|----------|--------|
+| `/solutions/{slug}` | 方案：交付结构（契约）与数据流（蓝图）各有几条，加上人的作业步骤 |
+| `/contracts/{name}` | 契约：输入字段、输出字段，带 type / 约束 / 承诺 |
+| `/blueprints/{name}` | 蓝图：一条 workflow，按 depends 排出执行次序，每步标 `from → to` |
+
+拆开做的理由：Contract 与 Blueprint 在 handbook 里本就是各自独立的规格文件，蓝图靠契约**名称引用**它。塞进一页四段会把“字段结构”和“数据流向”搅成同一层；拆开后模型也分开建（`models/contract.ts`、`models/blueprint.ts`），上架载荷在 `models/shelf.ts` 汇总。
 
 ## 库存给货架提供什么
 
@@ -33,13 +41,23 @@
   "belongsTo": "market-management 营销管理",
   "summary": "从麦肯锡官网采集营销案例，沉淀为营销管理的外部对标素材。",
   "status": "wip",
-  "steps": ["可达性探测", "…"]
+  "steps": ["可达性探测", "…"],
+  "contracts": [
+    {
+      "name": "mckinsey-marketing-case",
+      "input": { "site": { "type": "string", "doc": "采集站点域名" } },
+      "output": { "title": { "type": "string", "doc": "案例标题" } }
+    }
+  ]
 }
 ```
 
-- **上架的是配方，不是清单条目。** `direction`（分组用）与 `source`/`sourceLabel`（事实源入口）是库存侧身份，留在本端，不上架。
+- **上架的是配方与契约，不是蓝图。** 客户拿契约验收交付结构，蓝图是内部实现面（怎么跑），不上架；上架页的载荷里查不到蓝图。
+- **契约的 `input`/`output` 转成以字段名为键的 map**，与 handbook 的 Contract 格式同形；内存里用数组保序，只为渲染稳定。
+- **`direction`（分组用）与 `source`/`sourceLabel`（事实源入口）** 是库存侧身份，留在本端，不上架。
 - **`belongsTo` 由方向派生**，形如 `market-management 营销管理`，不手写第二份。
 - **状态只有 `wip`、`live` 两个值**，与货架同口径；库存标 `wip` 的，上架页会记一条「状态未确认」，不谎称可上架。
+- **缺口分两类。** 挡上架的（缺 slug / 缺摘要 / 缺步骤 / 状态未确认 / 缺契约 / 契约自身有缺口）记在上面；不挡上架但库存侧过程不成立的（缺蓝图、蓝图引用的契约不存在、依赖悬空或成环）另记一行。
 - **改内容不重部署货架。** 配方由货架自己的 provider 下发，库存侧确认一条就把载荷交给 provider 发一版；本端重部署只跟本端页面有关。
 - **`slug` 一条一个，全端唯一。** 麦肯锡那条在货架上已用方向名 `market-management` 作 slug，库存侧沿用，避免上架后出两条同名配方。
 
@@ -53,7 +71,7 @@ npm run lint     # eslint
 npm run build    # tsc -b && vite build，产物 dist/
 ```
 
-目录按 lite 惯例：`components/`（AppBar、TabBar）、`pages/`（一页一文件）、`models/`（一实体一文件，同名 `.test.ts`）、`routes.ts`（路径与页签的唯一来源）。
+目录按 lite 惯例：`components/`（AppBar、TabBar）、`pages/`（一页一文件）、`models/`（一实体一文件，同名 `.test.ts`）、`routes.ts`（路径与页签的唯一来源）。模型层三个实体：`solution.ts`（方案）、`contract.ts`（契约）、`blueprint.ts`（蓝图），`shelf.ts` 只管上架载荷与缺口。
 
 ## 发布
 

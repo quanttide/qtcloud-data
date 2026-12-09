@@ -8,6 +8,14 @@
 
 ## [Unreleased]
 
+- Recipe 拆开做：方案、契约、蓝图三个实体各自成模型（`solution.ts` / `contract.ts` / `blueprint.ts`）与各自一页（`/solutions/{slug}`、`/contracts/{name}`、`/blueprints/{name}`）
+
+- 契约页：输入与输出两侧字段，带 type、约束、承诺，enum 摊开合法取值
+
+- 蓝图页：workflow 竖链，按 depends 与列表顺序排执行次序，每步标 `from → to`、预期与前置
+
+- 上架载荷加 `contracts`（按字段名为键的 map，与 handbook 同形）；蓝图不上架，上架缺口分「挡上架」与「内部要修」两类
+
 - 按 lite 初始化方案重建外壳：顶栏（量潮数据云 Lite）、底栏两个页签（清单、上架）、页签即路由，详情走页内路由
 
 - 新增上架页：库存每条方案的货架载荷（slug/name/belongsTo/summary/status/steps）与缺口清单，事实源入口与方向分组不上架

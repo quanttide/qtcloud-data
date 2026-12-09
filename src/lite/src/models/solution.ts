@@ -2,7 +2,7 @@
  * 方案模型：quanttide-data 领域积累的在研方案，库存侧的原料。
  *
  * 字段是货架配方（qtdata `/recipes/{slug}`）的子集加库存侧附加，
- * 上架即按 `toShelfRecipe` 的形状交给货架，不改字段名、不另立一套。
+ * 方案本身、交付结构（契约）、跑法（蓝图）三者分开建模型，上架载荷在 `shelf.ts` 汇总。
  * 方法本体在 data handbook（docs/handbook），这里只存定位、步骤与事实源入口。
  */
 
@@ -30,15 +30,6 @@ export interface Solution {
   sourceLabel?: string
 }
 
-/** 货架配方：字段名与 qtdata provider 的 `recipes.json` 一致 */
-export interface ShelfRecipe {
-  slug: string
-  name: string
-  belongsTo: string
-  summary: string
-  status: SolutionStatus
-  steps: string[]
-}
 
 export const directions: DirectionGroup[] = [
   {
@@ -138,41 +129,4 @@ export function solutionsOf(direction: Direction): Solution[] {
 /** 按 slug 取一条方案（详情页）；没有即 undefined */
 export function getSolution(slug: string): Solution | undefined {
   return solutions.find((solution) => solution.slug === slug)
-}
-
-/** 交给货架的那条配方：字段与形状即 `recipes.json` 的条目 */
-export function toShelfRecipe(solution: Solution): ShelfRecipe {
-  return {
-    slug: solution.slug,
-    name: solution.name,
-    belongsTo: belongsTo(solution.direction),
-    summary: solution.summary,
-    status: solution.status,
-    steps: solution.steps,
-  }
-}
-
-export interface ShelfReadiness {
-  solution: Solution
-  recipe: ShelfRecipe
-  /** 还差什么才摆得上货架；空数组即可上架 */
-  missing: string[]
-}
-
-/** 上架检查：只认货架要的字段，库存侧的身份（方向、事实源入口）不算缺口 */
-export function shelfReadiness(solution: Solution): ShelfReadiness {
-  const missing: string[] = []
-  if (!solution.slug) {
-    missing.push('缺 slug：货架按 /recipes/{slug} 定位')
-  }
-  if (!solution.summary) {
-    missing.push('缺摘要：货架列表只凭摘要判断要不要点进去')
-  }
-  if (solution.steps.length === 0) {
-    missing.push('缺步骤：客户取用靠步骤照做')
-  }
-  if (solution.status !== 'live') {
-    missing.push('状态未确认：库存标在研，货架只摆已确认')
-  }
-  return { solution, recipe: toShelfRecipe(solution), missing }
 }
