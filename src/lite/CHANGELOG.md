@@ -8,6 +8,8 @@
 
 ## [Unreleased]
 
+## [0.1.0-beta.2] - 2026-12-09
+
 - 配方改回功能名：「麦肯锡营销案例采集」，slug 随功能名走 `mckinsey-marketing-cases`，不再用类别名当 slug；类别是粗分类，只为方便业务理解功能
 
 - 命名对齐 DataOps 术语：`Solution` 全部改为 `Recipe`——`models/recipe.ts`、`/recipes/{slug}`、`RecipeDetail`、`recipes` / `getRecipe` / `recipesOf`，中文文案统一叫「配方」
@@ -27,6 +29,8 @@
 - 新增上架页：库存每条方案的货架载荷（slug/name/belongsTo/summary/status/steps）与缺口清单，事实源入口与方向分组不上架
 
 - 目录按 lite 惯例分层：`components/`、`pages/`、`models/`、`routes.ts`；`solutions.ts` 并入 `models/solution.ts` 并补 slug
+
+## [0.1.0-beta.1] - 2026-11-27
 
 - 正式上架：去掉「研发中」状态标记；首页改聚合列表打包单元
 
