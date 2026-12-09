@@ -73,8 +73,9 @@ export interface RecipeRecord {
   bundles: number
 }
 
-/** provider 基址：构建时可覆盖，缺省按同域部署猜 */
-const BASE_URL = (import.meta.env.VITE_PROVIDER_URL ?? 'http://localhost:8080').replace(/\/$/, '')
+/** provider 基址：构建时注入；空串（变量未配置）要回落到缺省，不能拼成相对路径 */
+const RAW_BASE = (import.meta.env.VITE_PROVIDER_URL ?? '').trim()
+const BASE_URL = (RAW_BASE === '' ? 'http://localhost:8080' : RAW_BASE).replace(/\/$/, '')
 
 export async function fetchRecipes(signal?: AbortSignal): Promise<RecipeRecord[]> {
   const response = await fetch(`${BASE_URL}/recipes`, { signal })

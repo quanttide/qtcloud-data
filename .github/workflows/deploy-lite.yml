@@ -15,6 +15,8 @@ env:
   OSS_BUCKET: qtcloud-data-lite
   OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
   CDN_DOMAIN: lite.data.cloud.quanttide.com
+  # 配方清单从数据云 provider 的 /recipes 取，构建时注入基址（仓库变量 PROVIDER_URL）
+  VITE_PROVIDER_URL: ${{ vars.PROVIDER_URL }}
 
 jobs:
   build-and-deploy:
@@ -36,6 +38,8 @@ jobs:
       - name: Build
         working-directory: src/lite
         run: npm run build
+        env:
+          VITE_PROVIDER_URL: ${{ env.VITE_PROVIDER_URL }}
 
       - name: Setup ossutil
         uses: manyuanrong/setup-ossutil@v3.0
