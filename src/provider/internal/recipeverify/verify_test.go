@@ -25,10 +25,27 @@ func withScriptRecipe(t *testing.T, output string) {
 	if err := os.WriteFile(filepath.Join(slugDir, "verify.json"), []byte(spec), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	// 契约也来自档案：本工具零依赖，不再请求外部接口
+	if err := os.WriteFile(filepath.Join(slugDir, "contract.json"), []byte(defaultTestContract), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.WriteFile(filepath.Join(slugDir, "out.json"), []byte(output), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PROFILE_DIR", root)
+}
+
+// defaultTestContract 是编排测试用的契约快照：两条标准，顺序固定。
+const defaultTestContract = `{"recipe":{"slug":"test-recipe","name":"测试配方","acceptance":[
+	{"id":"reachable","standard":"能采到"},{"id":"fields","standard":"字段齐"}]}}`
+
+// withTestContract 换掉档案里的契约快照。
+func withTestContract(t *testing.T, contract string) {
+	t.Helper()
+	root := os.Getenv("PROFILE_DIR")
+	if err := os.WriteFile(filepath.Join(root, "test-recipe", "contract.json"), []byte(contract), 0o644); err != nil {
+		t.Fatal(err)
+	}
 }
 
 // scriptOutput 造一段符合约定的取数产出。
@@ -199,7 +216,7 @@ func TestVerifyRejectsUnknownCriterionAsNotImplemented(t *testing.T) {
 	var marks []recordedMark
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /content", func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte(`{"version":1,"recipes":[{"slug":"test-recipe","acceptance":[{"id":"latency"}]}]}`))
+		_, _ = w.Write([]byte(`{"version":1,"recipes":[]}`))
 	})
 	mux.HandleFunc("GET /api/v1/qtdata/recipe-claims/all", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte(`{"claims":[{"claim":{"id":"c","recipe":"test-recipe"},"verified":false}]}`))
@@ -213,6 +230,7 @@ func TestVerifyRejectsUnknownCriterionAsNotImplemented(t *testing.T) {
 	defer server.Close()
 	withTempStores(t)
 	withScriptRecipe(t, scriptOutput("2026-10", "2026-11"))
+	withTestContract(t, `{"recipe":{"slug":"test-recipe","name":"测试配方","acceptance":[{"id":"latency","standard":"响应够快"}]}}`)
 
 	if _, err := Verify(context.Background(), NewClient(server.URL, "tok"), NewFetcher(), Options{Slug: "test-recipe"}); err != nil {
 		t.Fatalf("契约新增标准不算跑批失败: %v", err)

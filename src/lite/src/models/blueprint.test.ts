@@ -1,66 +1,51 @@
 import { describe, expect, it } from 'vitest'
-import {
-  blueprintIssues,
-  blueprints,
-  blueprintsOf,
-  executionOrder,
-  getBlueprint,
-  type Blueprint,
-} from './blueprint'
-import { contracts } from './contract'
+import { blueprintIssues, executionOrder } from './blueprint'
+import { contractOf } from './contract'
+import { cpiRecord } from '../test/fixture'
 
-const contractNames = contracts.map((contract) => contract.name)
+function blueprintOf() {
+  return cpiRecord().blueprint!
+}
 
 describe('蓝图模型', () => {
-  it('麦肯锡一份蓝图，四步', () => {
-    expect(blueprintsOf('mckinsey-marketing-cases')).toHaveLength(1)
-    const blueprint = getBlueprint('mckinsey-case-collection')
-    expect(blueprint?.steps).toHaveLength(4)
-    expect(blueprint?.contract).toBe('mckinsey-marketing-case')
-  })
-
-  it('现有蓝图无缺口', () => {
-    for (const blueprint of blueprints) {
-      expect(blueprintIssues(blueprint, contractNames)).toEqual([])
-    }
-  })
-
-  it('执行顺序按 depends：列表顺序以外也排得对', () => {
-    const shuffled: Blueprint = {
-      name: 'shuffled',
-      recipe: 'mckinsey-marketing-cases',
-      contract: 'mckinsey-marketing-case',
+  it('按 depends 排出执行次序', () => {
+    const blueprint = {
+      ...blueprintOf(),
       steps: [
-        { name: '拼接', from: 'items', to: 'records', depends: ['抓取'] },
-        { name: '抓取', from: 'url', to: 'items' },
+        { name: '第二步', depends: ['第一步'] },
+        { name: '第一步' },
       ],
     }
-    expect(executionOrder(shuffled).map((step) => step.name)).toEqual(['抓取', '拼接'])
+    expect(executionOrder(blueprint).map((step) => step.name)).toEqual(['第一步', '第二步'])
   })
 
-  it('数据流首尾相接：上一步的 to 是下一步的 from', () => {
-    const blueprint = getBlueprint('mckinsey-case-collection')
-    const steps = executionOrder(blueprint!)
-    for (let i = 1; i < steps.length; i += 1) {
-      expect(steps[i].from).toBe(steps[i - 1].to)
-    }
-  })
-
-  it('契约不存在、依赖悬空、依赖自己都记缺口', () => {
-    const broken: Blueprint = {
-      name: 'broken',
-      recipe: 'mckinsey-marketing-cases',
-      contract: 'ghost-contract',
+  it('成环时只给出排得出的那几步', () => {
+    const blueprint = {
+      ...blueprintOf(),
       steps: [
-        { name: '甲', depends: ['乙'] },
-        { name: '乙', depends: ['甲'] },
-        { name: '丙', depends: ['丙'] },
+        { name: 'A', depends: ['B'] },
+        { name: 'B', depends: ['A'] },
+        { name: 'C' },
       ],
     }
-    expect(blueprintIssues(broken, contractNames)).toEqual([
-      '引用的契约 ghost-contract 不存在',
-      '丙 依赖自己',
-      '步骤依赖成环，排不出执行顺序',
-    ])
+    expect(executionOrder(blueprint).map((step) => step.name)).toEqual(['C'])
+  })
+
+  it('契名对不上、依赖悬空、成环都记缺口', () => {
+    const contract = contractOf(cpiRecord().recipe)
+    const wrongContract = { ...blueprintOf(), contract: 'other' }
+    expect(blueprintIssues(wrongContract, contract)[0]).toContain('不一致')
+
+    const dangling = { ...blueprintOf(), steps: [{ name: 'A', depends: ['不存在'] }] }
+    expect(blueprintIssues(dangling, contract)).toContain('A 依赖的 不存在 不在步骤里')
+
+    const cyclic = {
+      ...blueprintOf(),
+      steps: [
+        { name: 'A', depends: ['B'] },
+        { name: 'B', depends: ['A'] },
+      ],
+    }
+    expect(blueprintIssues(cyclic, contract)).toContain('步骤依赖成环，排不出执行顺序')
   })
 })

@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 ### Changed
+- 零依赖：契约快照改从档案目录读（`<PROFILE_DIR>/<slug>/contract.json`），不再请求 qtdata 的 `/content`；认领与写回降为可选——不配 `-provider` 就只判定、打包、落档。`qtcloud-verify` 因此可以完全本地跑。
+- 新增 `GET /recipes`：从档案目录列配方（契约 + 蓝图 + 交付包条数），界面层不再各存一份常量。
 - 采集去配方化：删掉 `mckinseyCollector` / `nbsCollector` / `eastmoneyCollector` 与 `collectors`、`judgeSets`、`keywordsBySlug` 三张按 slug 分叉的表，改为执行档案目录 `verify.json` 声明的取数入口（子进程，stdout 输出 JSON）。
 - 判定去配方化：`nbsJudges` / `eastmoneyJudges` 合并成一套通用实现，窗口、来源串等差异由 `verify.json` 的参数给；`JudgeAll` 不再需要 slug。
 - 依据见 `docs/deviation-2026-12-09-recipe-verify.md`：元工具不持具体配方实现。

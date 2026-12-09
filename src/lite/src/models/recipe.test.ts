@@ -1,41 +1,33 @@
 import { describe, expect, it } from 'vitest'
-import { categoriesOf, getRecipe, recipes } from './recipe'
+import { categoriesOf, findRecipe } from './recipe'
+import { cpiRecord } from '../test/fixture'
 
 describe('Recipe 模型', () => {
-  it('六条配方，slug 唯一', () => {
-    expect(recipes).toHaveLength(6)
-    expect(new Set(recipes.map((recipe) => recipe.slug)).size).toBe(6)
-  })
-
-  it('类别是配方自带的数据，代码里不存类别表', () => {
-    for (const recipe of recipes) {
-      expect(recipe.belongsTo).toMatch(/^[a-z-]+ \S+$/)
-    }
-  })
-
-  it('清单按类别归组，组的先后照数据出现顺序', () => {
-    const groups = categoriesOf()
+  it('按类别归组：组的先后照数据出现顺序', () => {
+    const a = cpiRecord().recipe
+    const b = { ...a, slug: 'b', belongsTo: 'data-engineering 数据工程' }
+    const c = { ...a, slug: 'c', belongsTo: 'data-engineering 数据工程' }
+    const groups = categoriesOf([a, b, c])
     expect(groups.map((group) => group.belongsTo)).toEqual([
-      'market-management 营销管理',
-      'data-engineering 数据工程',
       'macro-data 宏观数据',
+      'data-engineering 数据工程',
     ])
-    expect(groups.map((group) => group.recipes.length)).toEqual([1, 3, 2])
+    expect(groups.map((group) => group.recipes.length)).toEqual([1, 2])
   })
 
-  it('归组不依赖写死的类别名：换个类别也照归', () => {
-    const fixture = [
-      { ...recipes[0], slug: 'a', belongsTo: 'asset 资产' },
-      { ...recipes[1], slug: 'b', belongsTo: 'asset 资产' },
-    ]
-    const groups = categoriesOf(fixture)
+  it('归组不依赖写死的类别名', () => {
+    const base = cpiRecord().recipe
+    const groups = categoriesOf([
+      { ...base, slug: 'a', belongsTo: 'asset 资产' },
+      { ...base, slug: 'b', belongsTo: 'asset 资产' },
+    ])
     expect(groups).toHaveLength(1)
-    expect(groups[0].belongsTo).toBe('asset 资产')
     expect(groups[0].recipes.map((recipe) => recipe.slug)).toEqual(['a', 'b'])
   })
 
-  it('按 slug 取配方', () => {
-    expect(getRecipe('data-requirement-clarification')?.name).toBe('数据需求澄清（DRD）')
-    expect(getRecipe('nope')).toBeUndefined()
+  it('按 slug 取配方，取不到返回 undefined', () => {
+    const recipe = cpiRecord().recipe
+    expect(findRecipe([recipe], 'cpi-monthly-index')?.name).toBe('CPI 月度指数采集')
+    expect(findRecipe([recipe], 'nope')).toBeUndefined()
   })
 })

@@ -1,9 +1,17 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { cpiRecord, stubFetch } from './test/fixture'
 
-afterEach(() => cleanup())
+beforeEach(() => {
+  vi.stubGlobal('fetch', stubFetch([cpiRecord()]))
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 describe('外壳三件套', () => {
   it('顶栏写应用名，底栏两个页签', () => {

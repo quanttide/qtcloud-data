@@ -229,6 +229,19 @@ func (h *Handler) ListRecipeBundles(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, bundles)
 }
 
+// GET /recipes — 从档案目录列出配方（契约 + 蓝图 + 交付包条数）
+//
+// 数据云不内置配方内容，这条接口读的是档案：档案里有的才列得出来。
+func (h *Handler) ListRecipes(w http.ResponseWriter, r *http.Request) {
+	recipes, err := recipeverify.ListRecipes(recipeverify.ProfileDir(), recipeverify.CatalogDir())
+	if err != nil {
+		log.Printf("读取配方清单失败: %v", err)
+		http.Error(w, "failed to list recipes", http.StatusInternalServerError)
+		return
+	}
+	writeJSON(w, recipes)
+}
+
 // GET /recipe-bundles/{name} — 包内三份原文：契约、数据、判定
 func (h *Handler) GetRecipeBundle(w http.ResponseWriter, r *http.Request) {
 	content, err := recipeverify.ReadBundle(recipeverify.DeliveryDir(), r.PathValue("name"))

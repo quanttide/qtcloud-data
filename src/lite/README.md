@@ -22,7 +22,15 @@
 
 页内路由只有一个：`/recipes/{slug}`，一条配方**全在一页**——交付结构（契约）与数据流（蓝图）都在这页，不另开页。
 
-模型分开建（`recipe.ts` / `contract.ts` / `blueprint.ts`），页面不拆：
+## 数据从哪来
+
+本端**不内置任何配方**。清单、契约字段、蓝图步骤全部来自数据云 provider 的 `GET /recipes`——那一条接口从档案目录（`PROFILE_DIR/<slug>/` 的 `contract.json` 与 `blueprint.json`）读出。所以：
+
+- 加一条配方只改档案目录，本端不用改代码、不用重新发布。
+- provider 不可达时本页为空并说明原因，**不拿旧数据兜底**；档案里没有的配方就不显示。
+- provider 基址构建时注入：`VITE_PROVIDER_URL=https://… npm run build`，缺省 `http://localhost:8080`。跨域访问需要 provider 放行本端来源。
+
+模型分开建（`recipe.ts` / `contract.ts` / `blueprint.ts`），只放类型与派生逻辑，不放数据；数据入口在 `api/recipes.ts`，加载状态在 `api/useRecipes.ts`。页面不拆：
 
 - **契约用表格**：输入一张、输出一张，列头是「字段 / 类型 / 含义 / 约束或承诺」，enum 的取值跟类型同格。
 - **蓝图画成流程图**：节点是步骤，节点之间的连接器标出流过去的数据名（上一步的 `to` 就是下一步的 `from`），depends 写成节点内一行「在 X 之后」。

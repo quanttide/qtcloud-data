@@ -10,6 +10,7 @@
 - `POST /blueprints/{name}/runs`：执行一次带 `resource` 的 Blueprint pipeline。
 - `GET /process/jobs`：返回 Provider 侧执行记录。
 - `GET /process/jobs/{id}`：返回单条执行记录、输入输出和 step 详情。
+- `GET /recipes`：从档案目录列配方（契约、蓝图、交付包条数），lite 与 studio 的清单读它。
 - `GET /recipe-bundles`：交付包列表（配方、采集时间、条数、判定进度、artifact_type），Studio 的「配方数据」页读它。
 - `GET /recipe-bundles/{name}`：包内 `contract.json` / `dataset.json` / `manifest.json` 原文，供人工逐条校验。
 
@@ -18,6 +19,7 @@
 验证配方是量潮数据云（qtcloud-data）的活，不是人勾出来的（2026-12-09 定）。qtdata 只存证与公布：认领是企业侧动作，结论由跑过一遍的验证方用机器令牌写回。
 
 - 验收标准从 qtdata 的 `GET /content` 取（`recipes[].acceptance[].id`），代码里不写死标准文字与 id；契约新增了标准而验证方没实现，判「未实现」并写回 `passed:false`，不静默跳过。
+- **零依赖**：契约与取数入口都来自档案目录（`PROFILE_DIR/<slug>/contract.json`、`verify.json`），本服务不请求任何外部接口也能跑完一轮验证；认领与写回是对外对接，配了 `-provider` 才做。
 - **元工具边界**：本服务不内置任何一条配方的取数实现。取数入口与判定参数由档案目录 `<PROFILE_DIR>/<slug>/verify.json` 声明（`collect` 命令、`window` 窗口、`source` 来源串），按声明执行脚本、按参数判标准。加一条配方只改档案仓与货架，本服务零改动。
 - 一轮验证做四件事：取契约 → 真跑一遍采集 → 打成交付包 → 逐条 `PUT /api/v1/qtdata/recipe-claims/{id}/acceptance`。
 - **交付单元是 Recipe + Dataset 成对**：一次验证打一个 zip（`<slug>-<UTC 时间>.zip`），内含 `contract.json`（契约原文，对方照着复核）、`dataset.json`（本次采到的记录）、`manifest.json`（每文件 sha256 与判定结论）。没通过也打包，同名不覆盖。

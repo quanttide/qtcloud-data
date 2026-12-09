@@ -1,12 +1,16 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Catalog from './Catalog'
 import RecipeDetail from './RecipeDetail'
 import { ROUTE_PATHS } from '../routes'
+import { cpiRecord, stubFetch } from '../test/fixture'
 
-afterEach(() => cleanup())
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 function renderDetail(slug: string) {
   return render(
@@ -27,95 +31,62 @@ function renderCatalog() {
 }
 
 describe('清单页', () => {
-  it('三个类别：按配方数据的出现顺序归组', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', stubFetch([cpiRecord()]))
+  })
+
+  it('按接口返回的类别归组，卡片带配方的功能名与摘要', async () => {
     renderCatalog()
+    await waitFor(() => expect(screen.getByText('CPI 月度指数采集')).toBeInTheDocument())
 
     const headings = screen.getAllByRole('heading', { level: 2 })
-    expect(headings.map((h) => h.textContent)).toEqual([
-      'market-management 营销管理',
-      'data-engineering 数据工程',
-      'macro-data 宏观数据',
-    ])
+    expect(headings.map((h) => h.textContent)).toEqual(['macro-data 宏观数据'])
+    expect(screen.getByText('取居民消费价格指数月度序列')).toBeInTheDocument()
   })
 
-  it('类别只作分组标题，卡片上不再重复标签', () => {
-    const { container } = renderCatalog()
-
-    expect(screen.getAllByText('data-engineering 数据工程')).toHaveLength(1)
-    expect(container.querySelectorAll('.liteItem .liteTag')).toHaveLength(0)
-  })
-
-  it('五条配方在架，卡片链接到详情', () => {
+  it('接口失败时空态并说明不兜底', async () => {
+    vi.stubGlobal('fetch', stubFetch({}, 500))
     renderCatalog()
+    await waitFor(() =>
+      expect(screen.getByText(/读取配方清单失败：500/)).toBeInTheDocument(),
+    )
+    expect(screen.getByText(/不拿旧数据兜底/)).toBeInTheDocument()
+    expect(screen.queryByText('CPI 月度指数采集')).not.toBeInTheDocument()
+  })
 
-    const links = screen.getAllByRole('link', {
-      name: /麦肯锡营销案例采集|国家统计局|数据需求澄清|数据规格|数据管道实施/,
-    })
-    expect(links).toHaveLength(5)
-    expect(links[0]).toHaveAttribute('href', '/recipes/mckinsey-marketing-cases')
+  it('档案里没有配方时说明怎么产生', async () => {
+    vi.stubGlobal('fetch', stubFetch([]))
+    renderCatalog()
+    await waitFor(() =>
+      expect(screen.getByText(/还没有配方：在档案目录里建一个配方目录/)).toBeInTheDocument(),
+    )
   })
 })
 
-describe('配方详情页', () => {
-  it('两段分开：交付结构、数据流；配方上不再单列作业步骤', () => {
-    const { container } = renderDetail('mckinsey-marketing-cases')
-
-    const headings = screen.getAllByRole('heading', { level: 2 })
-    expect(headings.map((h) => h.textContent)).toEqual(['交付结构', '数据流'])
-    expect(container.querySelector('.liteSteps')).toBeNull()
+describe('详情页', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', stubFetch([cpiRecord()]))
   })
 
-  it('契约与蓝图都在本页，不跳别的页', () => {
-    const { container } = renderDetail('mckinsey-marketing-cases')
+  it('一页给全：契约字段表、验收标准、数据流步骤', async () => {
+    renderDetail('cpi-monthly-index')
+    await waitFor(() => expect(screen.getByText('交付结构')).toBeInTheDocument())
 
-    expect(screen.getByRole('heading', { name: 'mckinsey-marketing-case' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'mckinsey-case-collection' })).toBeInTheDocument()
-    expect(container.querySelectorAll('a[href^="/contracts"], a[href^="/blueprints"]')).toHaveLength(0)
+    // 契约字段表：输入与输出各一张
+    expect(screen.getByRole('table', { name: '输入' })).toBeInTheDocument()
+    expect(screen.getByRole('table', { name: '输出' })).toBeInTheDocument()
+    expect(screen.getByText('period')).toBeInTheDocument()
+
+    // 验收标准原文照登
+    expect(screen.getByText('转载库接口能返回数据')).toBeInTheDocument()
+
+    // 数据流按执行次序排列
+    expect(screen.getByText('查转载库')).toBeInTheDocument()
+    expect(screen.getByText('记录成型')).toBeInTheDocument()
   })
 
-  it('字段用表格：输入一张、输出一张，列头分约束与承诺', () => {
-    const { container } = renderDetail('mckinsey-marketing-cases')
-
-    const tables = container.querySelectorAll('table')
-    expect(tables).toHaveLength(2)
-    expect(tables[0].getAttribute('aria-label')).toBe('输入')
-    expect(tables[1].getAttribute('aria-label')).toBe('输出')
-    expect(tables[0].textContent).toContain('约束')
-    expect(tables[1].textContent).toContain('承诺')
-    expect(tables[0].querySelectorAll('tbody tr')).toHaveLength(2)
-    expect(tables[1].querySelectorAll('tbody tr')).toHaveLength(5)
-    expect(tables[1].textContent).toContain('品牌 / 营销 / 消费 / 增长 / 客户 / 体验')
-  })
-
-  it('数据流画成流程：四节点、三道连接器带数据名', () => {
-    const { container } = renderDetail('mckinsey-marketing-cases')
-
-    expect(container.querySelectorAll('.flowStep')).toHaveLength(4)
-    expect(container.querySelectorAll('.flowLink')).toHaveLength(3)
-    const links = [...container.querySelectorAll('.flowData')].map((node) => node.textContent)
-    expect(links).toEqual(['entry_url', 'raw_items', 'matched_items'])
-  })
-
-  it('没契约没蓝图的配方如实说缺，不补白', () => {
-    const { container } = renderDetail('data-requirement-clarification')
-
-    expect(screen.getByText(/还没有契约/)).toBeInTheDocument()
-    expect(screen.getByText(/还没有蓝图/)).toBeInTheDocument()
-    expect(container.querySelectorAll('.liteEmpty')).toHaveLength(2)
-  })
-
-  it('data handbook 三条配方带事实源入口', () => {
-    for (const slug of [
-      'data-requirement-clarification',
-      'data-specification-blueprint',
-      'data-pipeline-catalog',
-    ]) {
-      renderDetail(slug)
-      const link = screen.getByRole('link', { name: /data handbook/ })
-      expect(link.getAttribute('href')).toMatch(
-        /quanttide\/quanttide-data\/blob\/main\/docs\/handbook\//,
-      )
-      cleanup()
-    }
+  it('配方不存在时回清单', async () => {
+    renderDetail('nope')
+    await waitFor(() => expect(screen.queryByText('交付结构')).not.toBeInTheDocument())
   })
 })

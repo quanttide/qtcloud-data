@@ -1,49 +1,32 @@
 import { describe, expect, it } from 'vitest'
-import { contractIssues, contracts, contractsOf, getContract, toContractPayload } from './contract'
+import { contractIssues, contractOf, toContractPayload } from './contract'
+import { cpiRecord } from '../test/fixture'
 
 describe('契约模型', () => {
-  it('麦肯锡一份契约，挂在市场管理方案上', () => {
-    expect(contractsOf('mckinsey-marketing-cases')).toHaveLength(1)
-    expect(getContract('mckinsey-marketing-case')?.recipe).toBe('mckinsey-marketing-cases')
-    expect(contractsOf('data-requirement-clarification')).toHaveLength(0)
+  it('契约从配方自带字段取出', () => {
+    const contract = contractOf(cpiRecord().recipe)
+    expect(contract.name).toBe('cpi-monthly')
+    expect(contract.input.map((field) => field.name)).toEqual(['report'])
+    expect(contract.output.map((field) => field.name)).toEqual(['period', 'source'])
+    expect(contractIssues(contract)).toEqual([])
   })
 
-  it('契约自身无缺口', () => {
-    for (const contract of contracts) {
-      expect(contractIssues(contract)).toEqual([])
-    }
+  it('载荷转成以字段名为键的 map', () => {
+    const payload = toContractPayload(contractOf(cpiRecord().recipe))
+    expect(payload.name).toBe('cpi-monthly')
+    expect(Object.keys(payload.output)).toEqual(['period', 'source'])
+    expect(payload.output.source.guarantee).toBe('写转载链路')
   })
 
-  it('载荷转成以字段名为键的 map，与 handbook 同形', () => {
-    const payload = toContractPayload(contracts[0])
-    expect(Object.keys(payload.input)).toEqual(['site', 'keyword'])
-    expect(Object.keys(payload.output)).toEqual([
-      'title',
-      'url',
-      'published_at',
-      'theme',
-      'body_copied',
-    ])
-    expect(payload.output.theme.values).toContain('营销')
-    expect(payload.output.body_copied.guarantee).toBe('恒为 false：只存元数据')
-  })
+  it('缺输出字段或没写承诺都记缺口', () => {
+    const record = cpiRecord()
+    const contract = contractOf({ ...record.recipe, output: [] })
+    expect(contractIssues(contract)).toContain('没有输出字段')
 
-  it('输出侧带承诺，输入侧带约束', () => {
-    const contract = contracts[0]
-    expect(contract.input.every((field) => field.constraint)).toBe(true)
-    expect(contract.output.every((field) => field.guarantee)).toBe(true)
-  })
-
-  it('空输入与 enum 缺取值都记缺口', () => {
-    const broken = {
-      name: 'broken',
-      recipe: 'mckinsey-marketing-cases',
-      input: [],
-      output: [{ name: 'theme', type: 'enum' as const, doc: '主题' }],
-    }
-    expect(contractIssues(broken)).toEqual([
-      'input 为空：契约两头都得有字段',
-      'output.theme 是 enum 却没给取值',
-    ])
+    const noGuarantee = contractOf({
+      ...record.recipe,
+      output: [{ name: 'period', type: 'string' }],
+    })
+    expect(contractIssues(noGuarantee)).toContain('period 没写承诺')
   })
 })

@@ -53,16 +53,19 @@ func (r Report) Progress() string {
 }
 
 // Verify 跑一次配方验证。
+//
+// 契约取自档案目录，与本工具零外部依赖；client 为 nil 表示没有对接目标，
+// 这一轮只判、只打包、只落档，不写回也不登记。
 func Verify(ctx context.Context, client *Client, fetcher Fetcher, opts Options) (Report, error) {
-	contract, err := client.Contract(ctx, opts.Slug)
+	contract, err := LoadContract(opts.Slug)
 	if err != nil {
 		return Report{}, err
 	}
 	report := Report{Recipe: contract}
 
-	// dry-run 是自检：没有认领也照跑；正式跑先确认有认领，没有就不折腾
+	// 有对接目标才谈认领：认领是企业侧动作，验证方不代造；没有目标就只是本地跑一轮
 	var claims []Claim
-	if !opts.DryRun {
+	if client != nil && !opts.DryRun {
 		claims, err = resolveClaims(ctx, client, opts)
 		if err != nil {
 			return report, err
@@ -74,6 +77,9 @@ func Verify(ctx context.Context, client *Client, fetcher Fetcher, opts Options) 
 		for _, claim := range claims {
 			report.Claims = append(report.Claims, claim.ID)
 		}
+	}
+	if client == nil {
+		report.Skipped = "未配置写回目标：只判定、打包、落档"
 	}
 
 	collector, err := CollectorFor(opts.Slug)
@@ -126,7 +132,11 @@ func Verify(ctx context.Context, client *Client, fetcher Fetcher, opts Options) 
 	}
 
 	// 登记 catalog：一次采集一份数据卷，按配方绑定；通过与否由 artifact_type 标
-	if err := RegisterVolume(CatalogDir(), VolumeOf(bundle, opts.Slug, claims[0].ID, now)); err != nil {
+	source := ""
+	if len(claims) > 0 {
+		source = claims[0].ID
+	}
+	if err := RegisterVolume(CatalogDir(), VolumeOf(bundle, opts.Slug, source, now)); err != nil {
 		return report, fmt.Errorf("登记 catalog 失败: %w", err)
 	}
 	return report, nil

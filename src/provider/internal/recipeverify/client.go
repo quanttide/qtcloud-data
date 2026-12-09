@@ -24,11 +24,30 @@ type Criterion struct {
 	Evidence string `json:"evidence"`
 }
 
-// RecipeContract 是契约里验证要用到的部分。
+// RecipeContract 是契约快照：判定只用 slug 与 acceptance，
+// 其余字段（类别、摘要、来源、输入输出）随快照一起读写，打包时不丢内容。
 type RecipeContract struct {
-	Slug       string      `json:"slug"`
-	Name       string      `json:"name"`
-	Acceptance []Criterion `json:"acceptance"`
+	Slug string `json:"slug"`
+	Name string `json:"name"`
+	// Contract 是契约名，蓝图按它引用；缺省时各端按 slug 兜底
+	Contract    string          `json:"contract,omitempty"`
+	BelongsTo   string          `json:"belongsTo,omitempty"`
+	Status      string          `json:"status,omitempty"`
+	Summary     string          `json:"summary,omitempty"`
+	Source      string          `json:"source,omitempty"`
+	SourceLabel string          `json:"sourceLabel,omitempty"`
+	Acceptance  []Criterion     `json:"acceptance"`
+	Input       []ContractField `json:"input,omitempty"`
+	Output      []ContractField `json:"output,omitempty"`
+}
+
+// ContractField 是契约里的一个字段说明。
+type ContractField struct {
+	Name       string `json:"name"`
+	Type       string `json:"type"`
+	Doc        string `json:"doc,omitempty"`
+	Constraint string `json:"constraint,omitempty"`
+	Guarantee  string `json:"guarantee,omitempty"`
 }
 
 // Criteria 返回标准 id，顺序即契约顺序。

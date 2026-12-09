@@ -16,6 +16,7 @@ func Router(s *store.Store) http.Handler {
 	mux.HandleFunc("POST /blueprints/{name}/runs", h.RunBlueprint)
 	mux.HandleFunc("POST /transfer/send", h.TransferSend)
 	mux.HandleFunc("POST /transfer/receive", h.TransferReceive)
+	mux.HandleFunc("GET /recipes", h.ListRecipes)
 	mux.HandleFunc("GET /recipe-bundles", h.ListRecipeBundles)
 	mux.HandleFunc("GET /recipe-bundles/{name}", h.GetRecipeBundle)
 	mux.HandleFunc("GET /process/jobs", h.ListProcessJobs)
