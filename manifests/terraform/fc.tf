@@ -56,6 +56,7 @@ resource "alicloud_fcv3_function" "this" {
     JOB_STORE_PATH = "/tmp/qtcloud-data/provider-jobs.json"
     CATALOG_DIR    = "/tmp/qtcloud-data/catalog"
     DELIVERY_DIR   = "/tmp/qtcloud-data/delivery"
+    IMAGE_DIGEST   = var.image_digest
   }
 
   tags = {
