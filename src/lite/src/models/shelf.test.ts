@@ -3,8 +3,8 @@ import { getRecipe } from './recipe'
 import { allReadiness, shelfReadiness } from './shelf'
 
 describe('上架模型', () => {
-  it('四条配方各有载荷', () => {
-    expect(allReadiness()).toHaveLength(4)
+  it('五条配方各有载荷', () => {
+    expect(allReadiness()).toHaveLength(5)
   })
 
   it('麦肯锡：契约齐、蓝图齐，只差状态确认', () => {

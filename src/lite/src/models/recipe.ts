@@ -61,6 +61,15 @@ export const recipes: Recipe[] = [
     sourceLabel: 'data handbook',
   },
   {
+    slug: 'nbs-cpi-index',
+    name: '国家统计局 CPI 月度指数采集',
+    belongsTo: 'macro-data 宏观数据',
+    status: 'wip',
+    summary: '从国家统计局「国家数据」平台取居民消费价格指数（月度），整理成可入库、可引用出处的时间序列。',
+    source: 'https://data.stats.gov.cn/',
+    sourceLabel: '国家数据平台',
+  },
+  {
     slug: 'data-pipeline-catalog',
     name: '数据管道实施与目录注册',
     belongsTo: 'data-engineering 数据工程',

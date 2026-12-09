@@ -85,12 +85,19 @@ func Verify(ctx context.Context, client *Client, fetcher Fetcher, opts Options) 
 		return report, fmt.Errorf("采集失败: %w", err)
 	}
 	result.Recipe = opts.Slug
-	report.Collected = fmt.Sprintf("国际站 %d／中国站 %d，解析 %d 条，命中 %d 条，产出 %d 条",
-		result.Intl.Status, result.CN.Status, len(result.Entries), len(result.Hits), len(result.Records))
-	if result.Blocked() {
+	if len(result.Series) > 0 || result.Probe.URL != "" {
+		// 接口型配方：看主请求与序列点
+		report.Collected = fmt.Sprintf("取数接口 %d（%dms），解析出 %d 个月度点",
+			result.Probe.Status, result.Probe.Ms, len(result.Series))
+	} else {
+		// 网页抓取型配方：两个站点各探一次
+		report.Collected = fmt.Sprintf("国际站 %d／中国站 %d，解析 %d 条，命中 %d 条，产出 %d 条",
+			result.Intl.Status, result.CN.Status, len(result.Entries), len(result.Hits), len(result.Records))
+	}
+	if result.Blocked {
 		report.Collected += "；" + result.BlockedEvidence()
 	}
-	report.Judgments = JudgeAll(contract.Criteria(), result)
+	report.Judgments = JudgeAll(contract.Criteria(), result, opts.Slug)
 
 	if opts.DryRun {
 		report.Skipped = "dry-run：判定已算，未打包未写回"

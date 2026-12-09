@@ -23,7 +23,7 @@ func sampleContract() RecipeContract {
 func TestPackageWritesRecipeAndDataset(t *testing.T) {
 	now := time.Date(2026, 12, 9, 10, 52, 0, 0, time.UTC)
 	result := healthyResult()
-	judgments := JudgeAll([]string{"reachable", "no-body"}, result)
+	judgments := JudgeAll([]string{"reachable", "no-body"}, result, "")
 
 	bundle, err := Package(sampleContract(), result, judgments, now, t.TempDir())
 	if err != nil {
@@ -79,7 +79,7 @@ func TestBundleArtifactTypeFollowsVerdict(t *testing.T) {
 	now := time.Date(2026, 12, 9, 10, 52, 0, 0, time.UTC)
 	dir := t.TempDir()
 
-	passing, err := Package(sampleContract(), healthyResult(), JudgeAll([]string{"reachable", "no-body"}, healthyResult()), now, dir)
+	passing, err := Package(sampleContract(), healthyResult(), JudgeAll([]string{"reachable", "no-body"}, healthyResult(), ""), now, dir)
 	if err != nil {
 		t.Fatalf("打包失败: %v", err)
 	}
@@ -90,7 +90,7 @@ func TestBundleArtifactTypeFollowsVerdict(t *testing.T) {
 	blocked := healthyResult()
 	blocked.CN = Probe{Status: 567}
 	blocked.Entries, blocked.Hits, blocked.Records = nil, nil, nil
-	failing, err := Package(sampleContract(), blocked, JudgeAll([]string{"reachable", "no-body"}, blocked), now.Add(time.Hour), dir)
+	failing, err := Package(sampleContract(), blocked, JudgeAll([]string{"reachable", "no-body"}, blocked, ""), now.Add(time.Hour), dir)
 	if err != nil {
 		t.Fatalf("打包失败: %v", err)
 	}

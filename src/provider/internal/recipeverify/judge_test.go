@@ -41,7 +41,7 @@ func findJudgment(t *testing.T, judgments []Judgment, criterion string) Judgment
 
 func TestJudgeAllPassesOnHealthyRun(t *testing.T) {
 	criteria := []string{"reachable", "url-intact", "coverage", "fields", "no-body"}
-	judgments := JudgeAll(criteria, healthyResult())
+	judgments := JudgeAll(criteria, healthyResult(), "")
 
 	if len(judgments) != 5 {
 		t.Fatalf("应按契约顺序判 5 条，实际 %d 条", len(judgments))
@@ -65,7 +65,7 @@ func TestJudgeAllRecordsFailures(t *testing.T) {
 	result.Hits = append(result.Hits, Entry{Href: "https://www.mckinsey.com.cn/d/", Title: "多出的一条命中"})
 	result.CNBody = result.CNBody[:10] // 链接不再逐字出现在列表页里
 
-	judgments := JudgeAll([]string{"reachable", "url-intact", "coverage", "fields", "no-body"}, result)
+	judgments := JudgeAll([]string{"reachable", "url-intact", "coverage", "fields", "no-body"}, result, "")
 
 	if findJudgment(t, judgments, "url-intact").Passed {
 		t.Error("链接与列表页不一致时 url-intact 必须判不通过")
@@ -90,8 +90,10 @@ func TestJudgeAllMarksBlockedNotFailedAsCapability(t *testing.T) {
 	result.CN = Probe{URL: "https://www.mckinsey.com.cn/insights/", Status: 567, Ms: 700}
 	result.Entries, result.Hits, result.Records = nil, nil, nil
 	result.CNBody = "<html>安全验证</html>"
+	result.Blocked = true
+	result.BlockedWhy = "中国站返回 567，不是列表页（安全验证页 / 被挡）"
 
-	judgments := JudgeAll([]string{"reachable", "url-intact", "coverage", "fields", "no-body"}, result)
+	judgments := JudgeAll([]string{"reachable", "url-intact", "coverage", "fields", "no-body"}, result, "")
 
 	for _, criterion := range []string{"reachable", "url-intact", "coverage", "fields"} {
 		judgment := findJudgment(t, judgments, criterion)
@@ -109,7 +111,7 @@ func TestJudgeAllMarksBlockedNotFailedAsCapability(t *testing.T) {
 }
 
 func TestJudgeAllReportsUnknownCriterion(t *testing.T) {
-	judgments := JudgeAll([]string{"reachable", "latency"}, healthyResult())
+	judgments := JudgeAll([]string{"reachable", "latency"}, healthyResult(), "")
 
 	unknown := findJudgment(t, judgments, "latency")
 	if unknown.Passed {

@@ -44,29 +44,41 @@ type Probe struct {
 	Err    string
 }
 
+// SeriesPoint 是一条时间序列点：接口型配方（如宏观指标）用这条结构。
+type SeriesPoint struct {
+	Period    string  `json:"period"`
+	Indicator string  `json:"indicator"`
+	Value     float64 `json:"value"`
+	Unit      string  `json:"unit"`
+	Source    string  `json:"source"`
+	// Raw 是接口原值，缺测时保留 "—" 一类原样，判定据此区分"缺测"与"解析失败"
+	Raw string `json:"raw"`
+}
+
 // Result 是一轮采集的全部事实，判定只读它。
 type Result struct {
-	Recipe   string
+	Recipe string
+	// Probe 是本轮主请求（接口型配方用；网页抓取型配方看 CN）
+	Probe    Probe
 	Intl     Probe
 	CN       Probe
 	CNBody   string
 	Entries  []Entry
 	Hits     []Entry
 	Records  []Record
+	Series   []SeriesPoint
 	Keywords []string
+	// Blocked 表示这一轮被 WAF / 安全验证挡住，没拿到数据；判定要把它与环境缺陷区分开
+	Blocked    bool
+	BlockedWhy string
 }
 
-// Blocked 说明这一轮被安全验证页挡住，没拿到列表页；判定要把它与环境缺陷区分开。
-func (r Result) Blocked() bool {
-	return r.CN.Status != http.StatusOK
-}
-
-// BlockedEvidence 描述被挡的具体状态，供 evidence 直接使用。
+// BlockedEvidence 描述被挡的具体状态，供 evidence 直接使用；前缀统一由这里加，避免各处重复。
 func (r Result) BlockedEvidence() string {
-	if r.CN.Err != "" {
-		return fmt.Sprintf("请求失败：%s", r.CN.Err)
+	if r.BlockedWhy != "" {
+		return "被挡：" + r.BlockedWhy
 	}
-	return fmt.Sprintf("返回 %d，不是列表页（安全验证页 / 被挡）", r.CN.Status)
+	return "被挡：采集器没写原因"
 }
 
 // Fetcher 发 HTTP 请求；测试可换 Client 与 UA。
@@ -191,7 +203,13 @@ func (mckinseyCollector) Collect(ctx context.Context, fetcher Fetcher, keywords 
 	cn, body := fetcher.Get(ctx, mckinseyCNList)
 	result.CN = cn
 	result.CNBody = body
-	if result.Blocked() {
+	if cn.Status != http.StatusOK {
+		result.Blocked = true
+		if cn.Err != "" {
+			result.BlockedWhy = fmt.Sprintf("请求失败：%s", cn.Err)
+		} else {
+			result.BlockedWhy = fmt.Sprintf("中国站返回 %d，不是列表页（安全验证页）", cn.Status)
+		}
 		return result, nil
 	}
 
@@ -216,6 +234,7 @@ func (mckinseyCollector) Collect(ctx context.Context, fetcher Fetcher, keywords 
 // collectors 是配方 slug 到采集器的登记；新增配方在这里加一条。
 var collectors = map[string]Collector{
 	"market-management": mckinseyCollector{},
+	"nbs-cpi-index":     nbsCollector{},
 }
 
 // CollectorFor 取某条配方的采集器。

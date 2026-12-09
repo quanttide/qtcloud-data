@@ -24,7 +24,7 @@ type Judge func(Result) (bool, string)
 // blockedJudges 是"被安全验证页挡住时"各标准记什么：一律不通过，但证据写明是被挡。
 func blockedJudge(criterion string) Judge {
 	return func(r Result) (bool, string) {
-		return false, fmt.Sprintf("被挡：%s；这一轮没有产出可判 %s，属环境抖动不是能力缺陷", r.BlockedEvidence(), criterion)
+		return false, fmt.Sprintf("%s；这一轮没有产出可判 %s，属环境抖动不是能力缺陷", r.BlockedEvidence(), criterion)
 	}
 }
 
@@ -33,7 +33,7 @@ var judges = map[string]Judge{
 	"reachable": func(r Result) (bool, string) {
 		evidence := fmt.Sprintf("国际站 %d（%dms）；中国站 %d（%dms）；解析出条目 %d 条",
 			r.Intl.Status, r.Intl.Ms, r.CN.Status, r.CN.Ms, len(r.Entries))
-		if r.Blocked() {
+		if r.Blocked {
 			evidence += "；" + r.BlockedEvidence()
 		}
 		return r.CN.Status == 200 && len(r.Entries) > 0, evidence
@@ -116,13 +116,28 @@ func RecordFields() []string {
 }
 
 // BlockedCriteria 列出被挡时一律判不通过的标准；未被挡时按采集事实判。
-var blockedCriteria = []string{"url-intact", "coverage", "fields"}
+var blockedCriteria = []string{"url-intact", "coverage", "fields", "series-window", "values-numeric", "provenance"}
+
+// judgeSets 按配方覆盖判定：同一个标准 id 在不同配方下读的字段不同（网页抓取读 Records，接口取数读 Series）。
+// 查找顺序是先配方后通用，配方没登记时才回落到 judges。
+var judgeSets = map[string]map[string]Judge{
+	"nbs-cpi-index": nbsJudges,
+}
+
+// judgesFor 取某条配方该用的判定表。
+func judgesFor(slug string) map[string]Judge {
+	if set, ok := judgeSets[slug]; ok {
+		return set
+	}
+	return judges
+}
 
 // JudgeAll 按契约顺序判每一条，返回顺序与契约一致。
-func JudgeAll(criteria []string, result Result) []Judgment {
+func JudgeAll(criteria []string, result Result, slug string) []Judgment {
+	set := judgesFor(slug)
 	judgments := make([]Judgment, 0, len(criteria))
 	for _, criterion := range criteria {
-		judge, known := judges[criterion]
+		judge, known := set[criterion]
 		if !known {
 			judgments = append(judgments, Judgment{
 				Criterion: criterion,
@@ -131,7 +146,7 @@ func JudgeAll(criteria []string, result Result) []Judgment {
 			})
 			continue
 		}
-		if result.Blocked() && isBlockedCriterion(criterion) {
+		if result.Blocked && isBlockedCriterion(criterion) {
 			passed, evidence := blockedJudge(criterion)(result)
 			judgments = append(judgments, Judgment{Criterion: criterion, Passed: passed, Evidence: evidence})
 			continue

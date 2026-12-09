@@ -75,6 +75,48 @@ export const blueprints: Blueprint[] = [
       },
     ],
   },
+  {
+    name: 'nbs-cpi-fetch',
+    recipe: 'nbs-cpi-index',
+    contract: 'nbs-cpi-monthly',
+    description: '按指标码与时间窗向国家数据平台取数，把返回的分月数据整理成一条条记录。',
+    steps: [
+      {
+        name: '建立会话',
+        description:
+          '先访问站点首页拿到入口与会话上下文；取数接口对非浏览器来源有 WAF 规则（UrlACL），403 要单独记成被挡。',
+        expectation: '拿到可用的站点入口与会话',
+        from: 'source_url',
+        to: 'session',
+      },
+      {
+        name: '接口取数',
+        description:
+          '按 dbcode=hgyd（月度）与指标码查 QueryData，取返回的 datanodes 数组；参数错或缺指标码时 datanodes 为空。',
+        expectation: '返回 JSON，datanodes 非空',
+        from: 'session',
+        to: 'raw_payload',
+        depends: ['建立会话'],
+      },
+      {
+        name: '解析序列',
+        description:
+          '逐节点取期别（sj）与数值（strdata），缺测原样保留不补；解析不出期别的节点丢掉。',
+        expectation: '每条含期别与数值',
+        from: 'raw_payload',
+        to: 'points',
+        depends: ['接口取数'],
+      },
+      {
+        name: '记录成型',
+        description: '补指标名、计量口径与来源标注，按时间升序去重，整理成可入库的记录。',
+        expectation: '记录可直接入库，且能标注数据来源',
+        from: 'points',
+        to: 'cpi_records',
+        depends: ['解析序列'],
+      },
+    ],
+  },
 ]
 
 export function getBlueprint(name: string): Blueprint | undefined {

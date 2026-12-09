@@ -30,7 +30,14 @@ QTDATA_PROVIDER=https://<qtdata 基址> go run ./cmd/qtcloud-verify -slug market
 QTDATA_PROVIDER=https://<qtdata 基址> VERIFY_TOKEN=<机器令牌> go run ./cmd/qtcloud-verify -slug market-management
 ```
 
-新增配方要加两处：`internal/recipeverify` 里登记采集器（`collectors`）与主题关键词（`keywordsBySlug`），判定按契约 id 自动对号。
+新增配方要加三处：`internal/recipeverify` 里登记采集器（`collectors`）、主题关键词（`keywordsBySlug`，接口型配方可留空）、以及该配方的判定集（`judgeSets`，同一个 id 在不同配方下读的字段不同）。
+
+现有配方：
+
+- `market-management`（麦肯锡营销案例采集）：网页抓取型，判定 id `reachable` / `url-intact` / `coverage` / `fields` / `no-body`。
+- `nbs-cpi-index`（国家统计局 CPI 月度指数采集）：接口取数型，走平台 `easyquery.htm?m=QueryData`（`dbcode=hgyd` 月度），判定 id `reachable` / `series-window` / `values-numeric` / `fields` / `provenance`。`series-window` 按末点往前数 12 个月查缺口，缺哪个月就点名哪个月；`provenance` 核「国家统计局 国家数据平台」的来源标注是否齐全。
+
+案例事实：国家数据平台的取数接口对非浏览器来源有 WAF 规则（`UrlACL`），常见回 403 且响应里带 Client IP 与 eventID。按要求这属于「被挡」，evidence 写明状态与原因，不混成数据缺陷。
 
 ## 文档
 

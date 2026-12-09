@@ -83,6 +83,57 @@ export const contracts: Contract[] = [
       },
     ],
   },
+  {
+    name: 'nbs-cpi-monthly',
+    recipe: 'nbs-cpi-index',
+    description: '一条月度 CPI 记录：期别、指标、数值、口径与来源，可直接入库并标注出处。',
+    input: [
+      {
+        name: 'indicator',
+        type: 'string',
+        doc: '统计指标代码',
+        constraint: '必填，取国家数据平台指标码，如 A0101（居民消费价格指数）',
+      },
+      {
+        name: 'window',
+        type: 'integer',
+        doc: '取最近多少个月',
+        constraint: '必填，1–120，缺省 12',
+      },
+    ],
+    output: [
+      {
+        name: 'period',
+        type: 'string',
+        doc: '统计期别，形如 2026-11',
+        guarantee: '不重复，按时间升序',
+      },
+      {
+        name: 'indicator',
+        type: 'string',
+        doc: '指标名称',
+        guarantee: '与接口返回一致，不改写',
+      },
+      {
+        name: 'value',
+        type: 'number',
+        doc: '指数值',
+        guarantee: '可解析为数字；缺测留空，不按上期补',
+      },
+      {
+        name: 'unit',
+        type: 'string',
+        doc: '计量口径',
+        guarantee: '如「上年同月=100」原样保留',
+      },
+      {
+        name: 'source',
+        type: 'string',
+        doc: '数据来源',
+        guarantee: '恒为「国家统计局 国家数据平台」，便于报告引用',
+      },
+    ],
+  },
 ]
 
 export function getContract(name: string): Contract | undefined {

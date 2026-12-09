@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 ### Added
+- 新配方 `nbs-cpi-index`（国家统计局 CPI 月度指数采集）：接口型采集器走国家数据平台 `QueryData`，判定集 `reachable` / `series-window` / `values-numeric` / `fields` / `provenance`。
+- 判定按配方分派（`judgeSets`）：同一个标准 id 在不同配方下读不同字段，网页抓取读 Records，接口取数读 Series。
+- `Result` 增加 `Series`（序列点）与显式 `Blocked`/`BlockedWhy`：被挡原因由采集器写明，判定层统一加「被挡：」前缀，不再各处重复。
 - 交付包：一轮验证打成 `<slug>-<UTC>.zip`，内含 recipe.json（契约原文）、dataset.json（本次记录）、manifest.json（sha256 与判定结论）；没通过也打包，同名不覆盖。
 - 交付包登记进 catalog 的 registry.json，`recipe` 字段绑配方，`artifact_type` 按判定结果取 final_delivery / pre_review。
 - 配方验证任务 `cmd/qtcloud-verify` 与 `internal/recipeverify`：取 qtdata 契约的验收标准 id、真跑一遍采集、逐条写回结论与证据。

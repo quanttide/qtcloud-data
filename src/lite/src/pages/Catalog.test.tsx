@@ -27,13 +27,14 @@ function renderCatalog() {
 }
 
 describe('清单页', () => {
-  it('两个类别：营销管理在前、数据工程在后', () => {
+  it('三个类别：按配方数据的出现顺序归组', () => {
     renderCatalog()
 
     const headings = screen.getAllByRole('heading', { level: 2 })
     expect(headings.map((h) => h.textContent)).toEqual([
       'market-management 营销管理',
       'data-engineering 数据工程',
+      'macro-data 宏观数据',
     ])
   })
 
@@ -44,13 +45,13 @@ describe('清单页', () => {
     expect(container.querySelectorAll('.liteItem .liteTag')).toHaveLength(0)
   })
 
-  it('四条配方在架，卡片链接到详情', () => {
+  it('五条配方在架，卡片链接到详情', () => {
     renderCatalog()
 
     const links = screen.getAllByRole('link', {
-      name: /麦肯锡营销案例采集|数据需求澄清|数据规格|数据管道实施/,
+      name: /麦肯锡营销案例采集|国家统计局|数据需求澄清|数据规格|数据管道实施/,
     })
-    expect(links).toHaveLength(4)
+    expect(links).toHaveLength(5)
     expect(links[0]).toHaveAttribute('href', '/recipes/mckinsey-marketing-cases')
   })
 })
