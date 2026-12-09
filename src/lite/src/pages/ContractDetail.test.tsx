@@ -37,12 +37,12 @@ describe('契约页', () => {
     expect(screen.getByText(/约束：必填，限定 www.mckinsey.com.cn/)).toBeInTheDocument()
   })
 
-  it('能回到所属方案', () => {
+  it('能回到所属配方', () => {
     renderAt('mckinsey-marketing-case')
 
     expect(screen.getByRole('link', { name: /获取麦肯锡官网的营销案例/ })).toHaveAttribute(
       'href',
-      '/solutions/market-management',
+      '/recipes/market-management',
     )
   })
 })

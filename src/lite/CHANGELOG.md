@@ -8,7 +8,11 @@
 
 ## [Unreleased]
 
-- Recipe 拆开做：方案、契约、蓝图三个实体各自成模型（`solution.ts` / `contract.ts` / `blueprint.ts`）与各自一页（`/solutions/{slug}`、`/contracts/{name}`、`/blueprints/{name}`）
+- 命名对齐 DataOps 术语：`Solution` 全部改为 `Recipe`——`models/recipe.ts`、`/recipes/{slug}`、`RecipeDetail`、`recipes` / `getRecipe` / `recipesOf`，中文文案统一叫「配方」
+
+- 类别（category）移出代码：删掉 `Direction` 枚举与 `directions` 常量，配方自带 `belongsTo`，清单按它归组，代码里不存类别表与类别说明
+
+- Recipe 拆开做：配方、契约、蓝图三个实体各自成模型（`recipe.ts` / `contract.ts` / `blueprint.ts`）与各自一页（`/recipes/{slug}`、`/contracts/{name}`、`/blueprints/{name}`）
 
 - 契约页：输入与输出两侧字段，带 type、约束、承诺，enum 摊开合法取值
 

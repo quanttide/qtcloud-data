@@ -1,26 +1,26 @@
-// 详情页：一条方案拆成三样看——交付结构（契约）、跑法（蓝图）、作业步骤，各自单独一页。
+// 详情页：一条配方拆成三样看——交付结构（契约）、跑法（蓝图）、作业步骤，各自单独一页。
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { blueprintsOf } from '../models/blueprint'
 import { contractsOf } from '../models/contract'
-import { directionLabel, getSolution } from '../models/solution'
+import { getRecipe } from '../models/recipe'
 import { ROUTE_PATHS } from '../routes'
 
-export default function SolutionDetail() {
+export default function RecipeDetail() {
   const { slug } = useParams()
-  const solution = slug ? getSolution(slug) : undefined
-  if (!solution) return <Navigate to={ROUTE_PATHS.catalog} replace />
+  const recipe = slug ? getRecipe(slug) : undefined
+  if (!recipe) return <Navigate to={ROUTE_PATHS.catalog} replace />
 
-  const contracts = contractsOf(solution.slug)
-  const blueprints = blueprintsOf(solution.slug)
+  const contracts = contractsOf(recipe.slug)
+  const blueprints = blueprintsOf(recipe.slug)
 
   return (
     <section className="litePage">
       <Link to={ROUTE_PATHS.catalog} className="liteBack">
         ← 清单
       </Link>
-      <p className="liteTag">{directionLabel(solution.direction)}</p>
-      <h1>{solution.name}</h1>
-      <p className="liteSummary">{solution.summary}</p>
+      <p className="liteTag">{recipe.belongsTo}</p>
+      <h1>{recipe.name}</h1>
+      <p className="liteSummary">{recipe.summary}</p>
 
       <h2 className="liteSection">交付结构</h2>
       {contracts.length === 0 ? (
@@ -43,14 +43,16 @@ export default function SolutionDetail() {
 
       <h2 className="liteSection">数据流</h2>
       {blueprints.length === 0 ? (
-        <p className="liteEmpty">还没有蓝图：这条方案只有人的作业步骤，没有可跑的数据流。</p>
+        <p className="liteEmpty">还没有蓝图：这条配方只有人的作业步骤，没有可跑的数据流。</p>
       ) : (
         <ul className="liteList">
           {blueprints.map((blueprint) => (
             <li key={blueprint.name} className="liteItem">
               <Link to={`/blueprints/${blueprint.name}`}>
                 <h3>{blueprint.name}</h3>
-                <p>{blueprint.steps.length} 步 · 引用契约 {blueprint.contract}</p>
+                <p>
+                  {blueprint.steps.length} 步 · 引用契约 {blueprint.contract}
+                </p>
               </Link>
             </li>
           ))}
@@ -59,14 +61,14 @@ export default function SolutionDetail() {
 
       <h2 className="liteSection">作业步骤</h2>
       <ol className="liteSteps">
-        {solution.steps.map((step) => (
+        {recipe.steps.map((step) => (
           <li key={step}>{step}</li>
         ))}
       </ol>
 
-      {solution.source && (
-        <a className="liteSource" href={solution.source} target="_blank" rel="noopener">
-          {solution.sourceLabel} →
+      {recipe.source && (
+        <a className="liteSource" href={recipe.source} target="_blank" rel="noopener">
+          {recipe.sourceLabel} →
         </a>
       )}
     </section>

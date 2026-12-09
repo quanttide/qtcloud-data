@@ -19,7 +19,7 @@ describe('外壳三件套', () => {
     window.history.pushState({}, '', '/whatever')
     render(<App />)
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('解决方案清单')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('配方清单')
     expect(screen.getAllByRole('link', { name: /清单|上架/ })).toHaveLength(2)
   })
 

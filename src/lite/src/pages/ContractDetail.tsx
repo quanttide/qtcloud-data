@@ -1,7 +1,7 @@
 // 契约页：一份交付结构的全貌——输入有哪些字段、输出承诺什么。
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { contractIssues, getContract, type ContractField } from '../models/contract'
-import { getSolution } from '../models/solution'
+import { getRecipe } from '../models/recipe'
 import { ROUTE_PATHS } from '../routes'
 
 function FieldRow({ field }: { field: ContractField }) {
@@ -24,13 +24,13 @@ export default function ContractDetail() {
   const contract = name ? getContract(name) : undefined
   if (!contract) return <Navigate to={ROUTE_PATHS.catalog} replace />
 
-  const solution = getSolution(contract.recipe)
+  const recipe = getRecipe(contract.recipe)
   const issues = contractIssues(contract)
 
   return (
     <section className="litePage">
-      <Link to={`/solutions/${contract.recipe}`} className="liteBack">
-        ← {solution?.name ?? contract.recipe}
+      <Link to={`/recipes/${contract.recipe}`} className="liteBack">
+        ← {recipe?.name ?? contract.recipe}
       </Link>
       <p className="liteTag">契约</p>
       <h1>{contract.name}</h1>

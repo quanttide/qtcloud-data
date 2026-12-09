@@ -2,7 +2,7 @@
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { blueprintIssues, executionOrder, getBlueprint } from '../models/blueprint'
 import { contracts } from '../models/contract'
-import { getSolution } from '../models/solution'
+import { getRecipe } from '../models/recipe'
 import { ROUTE_PATHS } from '../routes'
 
 export default function BlueprintDetail() {
@@ -10,7 +10,7 @@ export default function BlueprintDetail() {
   const blueprint = name ? getBlueprint(name) : undefined
   if (!blueprint) return <Navigate to={ROUTE_PATHS.catalog} replace />
 
-  const solution = getSolution(blueprint.recipe)
+  const recipe = getRecipe(blueprint.recipe)
   const issues = blueprintIssues(
     blueprint,
     contracts.map((contract) => contract.name),
@@ -19,8 +19,8 @@ export default function BlueprintDetail() {
 
   return (
     <section className="litePage">
-      <Link to={`/solutions/${blueprint.recipe}`} className="liteBack">
-        ← {solution?.name ?? blueprint.recipe}
+      <Link to={`/recipes/${blueprint.recipe}`} className="liteBack">
+        ← {recipe?.name ?? blueprint.recipe}
       </Link>
       <p className="liteTag">蓝图</p>
       <h1>{blueprint.name}</h1>

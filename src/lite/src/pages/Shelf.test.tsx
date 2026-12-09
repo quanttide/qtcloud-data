@@ -17,14 +17,14 @@ function renderShelf() {
 }
 
 describe('上架页', () => {
-  it('库存四条方案各出一条载荷', () => {
+  it('库存四条配方各出一条载荷', () => {
     renderShelf()
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('上架')
     expect(screen.getAllByText('交给货架的载荷')).toHaveLength(allReadiness().length)
   })
 
-  it('在研方案标挡项，不谎称可上架', () => {
+  it('在研配方标挡项，不谎称可上架', () => {
     renderShelf()
 
     expect(screen.queryByText('可上架')).toBeNull()

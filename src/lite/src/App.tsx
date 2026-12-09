@@ -6,7 +6,7 @@ import BlueprintDetail from './pages/BlueprintDetail'
 import Catalog from './pages/Catalog'
 import ContractDetail from './pages/ContractDetail'
 import Shelf from './pages/Shelf'
-import SolutionDetail from './pages/SolutionDetail'
+import RecipeDetail from './pages/RecipeDetail'
 import { ROUTE_PATHS } from './routes'
 import './App.css'
 
@@ -18,7 +18,7 @@ function App() {
         <main className="liteMain">
           <Routes>
             <Route path={ROUTE_PATHS.catalog} element={<Catalog />} />
-            <Route path={ROUTE_PATHS.solutionDetail} element={<SolutionDetail />} />
+            <Route path={ROUTE_PATHS.recipeDetail} element={<RecipeDetail />} />
             <Route path={ROUTE_PATHS.contractDetail} element={<ContractDetail />} />
             <Route path={ROUTE_PATHS.blueprintDetail} element={<BlueprintDetail />} />
             <Route path={ROUTE_PATHS.shelf} element={<Shelf />} />

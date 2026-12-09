@@ -2,7 +2,7 @@
 
 export const ROUTE_PATHS = {
   catalog: '/',
-  solutionDetail: '/solutions/:slug',
+  recipeDetail: '/recipes/:slug',
   contractDetail: '/contracts/:name',
   blueprintDetail: '/blueprints/:name',
   shelf: '/shelf',

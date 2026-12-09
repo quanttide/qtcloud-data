@@ -1,28 +1,23 @@
 /**
- * 方案模型：quanttide-data 领域积累的在研方案，库存侧的原料。
+ * Recipe 模型：数据配方——quanttide-data 领域积累的一条可交付配方，库存侧的原料。
  *
- * 字段是货架配方（qtdata `/recipes/{slug}`）的子集加库存侧附加，
- * 方案本身、交付结构（契约）、跑法（蓝图）三者分开建模型，上架载荷在 `shelf.ts` 汇总。
- * 方法本体在 data handbook（docs/handbook），这里只存定位、步骤与事实源入口。
+ * Recipe 是 DataOps 的术语：一份配方定死「交付什么结构」（契约）与「怎么跑出来」（蓝图），
+ * 这里只存配方自身——定位、摘要、作业步骤与事实源入口；契约与蓝图各自成模型。
+ *
+ * 类别（category）是数据，不是代码里的枚举：配方自带 `belongsTo`，清单按它归组，
+ * 代码里不存类别表、不存类别的中文名与说明——那两样各有正本，本端不复制。
  */
 
-export type Direction = 'market-management' | 'data-engineering'
-
 /** 与货架同口径：`wip` 在研，`live` 已确认可上架 */
-export type SolutionStatus = 'wip' | 'live'
+export type RecipeStatus = 'wip' | 'live'
 
-export interface DirectionGroup {
-  key: Direction
-  label: string
-  note: string
-}
-
-export interface Solution {
-  /** 货架 `/recipes/:slug` 的定位；一条方案在货架只有一条配方 */
+export interface Recipe {
+  /** 货架 `/recipes/:slug` 的定位；一条配方在货架只有一条 */
   slug: string
   name: string
-  direction: Direction
-  status: SolutionStatus
+  /** 所属类别，与货架同名字段，形如 `market-management 营销管理` */
+  belongsTo: string
+  status: RecipeStatus
   summary: string
   steps: string[]
   /** 内部事实源入口：只给库存侧指路，不上架 */
@@ -30,35 +25,17 @@ export interface Solution {
   sourceLabel?: string
 }
 
-
-export const directions: DirectionGroup[] = [
-  {
-    key: 'market-management',
-    label: '营销管理',
-    note: '为营销决策供给外部案例与数据。',
-  },
-  {
-    key: 'data-engineering',
-    label: '数据工程',
-    note: '需求、规格、实施三段的数据方法沉淀。',
-  },
-]
-
-export function directionLabel(direction: Direction): string {
-  return directions.find((group) => group.key === direction)?.label ?? direction
+export interface CategoryGroup {
+  belongsTo: string
+  recipes: Recipe[]
 }
 
-/** 货架的归属串，形如 `market-management 营销管理` */
-export function belongsTo(direction: Direction): string {
-  return `${direction} ${directionLabel(direction)}`
-}
-
-export const solutions: Solution[] = [
+export const recipes: Recipe[] = [
   {
-    // 货架上这条已用方向名当 slug 上架，库存侧沿用以免上架后出两条
+    // 货架上这条已用类别名当 slug 上架，库存侧沿用以免上架后出两条
     slug: 'market-management',
     name: '获取麦肯锡官网的营销案例',
-    direction: 'market-management',
+    belongsTo: 'market-management 营销管理',
     status: 'wip',
     summary: '从麦肯锡官网采集营销案例，沉淀为营销管理的外部对标素材。',
     steps: [
@@ -73,7 +50,7 @@ export const solutions: Solution[] = [
   {
     slug: 'data-requirement-clarification',
     name: '数据需求澄清（DRD）',
-    direction: 'data-engineering',
+    belongsTo: 'data-engineering 数据工程',
     status: 'wip',
     summary: '用三个问题把业务诉求翻成需求文档：为什么做、有什么输入、要什么输出。',
     steps: [
@@ -90,7 +67,7 @@ export const solutions: Solution[] = [
   {
     slug: 'data-specification-blueprint',
     name: '数据规格：契约与蓝图',
-    direction: 'data-engineering',
+    belongsTo: 'data-engineering 数据工程',
     status: 'wip',
     summary: '先定数据结构再定处理步骤，规格先行，实现照做。',
     steps: [
@@ -106,7 +83,7 @@ export const solutions: Solution[] = [
   {
     slug: 'data-pipeline-catalog',
     name: '数据管道实施与目录注册',
-    direction: 'data-engineering',
+    belongsTo: 'data-engineering 数据工程',
     status: 'wip',
     summary: '管道按规格执行，每个数据卷进目录注册，有哪些数据随时可查。',
     steps: [
@@ -121,12 +98,21 @@ export const solutions: Solution[] = [
   },
 ]
 
-/** 按方向分组取方案，分组顺序与 `directions` 一致 */
-export function solutionsOf(direction: Direction): Solution[] {
-  return solutions.filter((solution) => solution.direction === direction)
+/** 按类别归组的清单视图：归哪些组、组的先后全部照数据来 */
+export function categoriesOf(list: Recipe[] = recipes): CategoryGroup[] {
+  const groups: CategoryGroup[] = []
+  for (const recipe of list) {
+    const group = groups.find((item) => item.belongsTo === recipe.belongsTo)
+    if (group) {
+      group.recipes.push(recipe)
+    } else {
+      groups.push({ belongsTo: recipe.belongsTo, recipes: [recipe] })
+    }
+  }
+  return groups
 }
 
-/** 按 slug 取一条方案（详情页）；没有即 undefined */
-export function getSolution(slug: string): Solution | undefined {
-  return solutions.find((solution) => solution.slug === slug)
+/** 按 slug 取一条配方（详情页）；没有即 undefined */
+export function getRecipe(slug: string): Recipe | undefined {
+  return recipes.find((recipe) => recipe.slug === slug)
 }

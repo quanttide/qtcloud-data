@@ -9,16 +9,16 @@ export default function Shelf() {
     <section className="litePage">
       <h1>上架</h1>
       <p className="liteNote">
-        一条方案拆成三样交：方案本身、交付结构（契约）、跑法（蓝图）。货架只摆前两样——蓝图是内部实现面，不上架。
+        一条配方拆成三样交：配方本身、交付结构（契约）、跑法（蓝图）。货架只摆前两样——蓝图是内部实现面，不上架。
       </p>
 
       <ul className="liteList">
-        {rows.map(({ solution, recipe, blocking, internal }) => (
-          <li key={solution.slug} className="liteItem">
-            <p className="liteTag">{recipe.belongsTo}</p>
-            <h3>{recipe.name}</h3>
+        {rows.map(({ recipe, payload, blocking, internal }) => (
+          <li key={recipe.slug} className="liteItem">
+            <p className="liteTag">{payload.belongsTo}</p>
+            <h3>{payload.name}</h3>
             <p className="liteMeta">
-              slug <code>{recipe.slug}</code> · {recipe.steps.length} 步 · {recipe.contracts.length} 份契约 · 状态 {recipe.status}
+              slug <code>{payload.slug}</code> · {payload.steps.length} 步 · {payload.contracts.length} 份契约 · 状态 {payload.status}
             </p>
 
             {blocking.length === 0 ? (
@@ -41,7 +41,7 @@ export default function Shelf() {
 
             <details className="litePayload">
               <summary>交给货架的载荷</summary>
-              <pre>{JSON.stringify(recipe, null, 2)}</pre>
+              <pre>{JSON.stringify(payload, null, 2)}</pre>
             </details>
           </li>
         ))}

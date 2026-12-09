@@ -37,13 +37,13 @@ describe('蓝图页', () => {
     )
   })
 
-  it('无缺口时不报红，且能回到所属方案', () => {
+  it('无缺口时不报红，且能回到所属配方', () => {
     const { container } = renderAt('mckinsey-case-collection')
 
     expect(container.querySelectorAll('.liteGap')).toHaveLength(0)
     expect(screen.getByRole('link', { name: /获取麦肯锡官网的营销案例/ })).toHaveAttribute(
       'href',
-      '/solutions/market-management',
+      '/recipes/market-management',
     )
   })
 })
