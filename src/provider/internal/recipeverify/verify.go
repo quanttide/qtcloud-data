@@ -30,8 +30,10 @@ type Report struct {
 	// Collected 是一轮采集的摘要：两个站点的状态与抓到的条数，被挡时也写清楚
 	Collected string
 	Judgments []Judgment
-	Written   int
-	Skipped   string
+	// Bundle 是打出来的交付包：Recipe 与 Dataset 成对，没通过也打包，留给下一轮比对
+	Bundle  *Bundle
+	Written int
+	Skipped string
 }
 
 // Passed 统计通过条数。
@@ -58,12 +60,26 @@ func Verify(ctx context.Context, client *Client, fetcher Fetcher, opts Options) 
 	}
 	report := Report{Recipe: contract}
 
+	// dry-run 是自检：没有认领也照跑；正式跑先确认有认领，没有就不折腾
+	var claims []Claim
+	if !opts.DryRun {
+		claims, err = resolveClaims(ctx, client, opts)
+		if err != nil {
+			return report, err
+		}
+		if len(claims) == 0 {
+			report.Skipped = "没有待验证的认领：认领是企业侧动作，验证方不代造"
+			return report, nil
+		}
+		for _, claim := range claims {
+			report.Claims = append(report.Claims, claim.ID)
+		}
+	}
+
 	collector, ok := CollectorFor(opts.Slug)
 	if !ok {
 		return report, fmt.Errorf("验证方未实现配方 %s 的采集：契约先上了，采集实现要跟上", opts.Slug)
 	}
-
-	// 关键词暂由配方自带（契约里的 slots/deployment 未定字段），后续可移进契约
 	result, err := collector.Collect(ctx, fetcher, defaultKeywords(opts.Slug))
 	if err != nil {
 		return report, fmt.Errorf("采集失败: %w", err)
@@ -76,20 +92,22 @@ func Verify(ctx context.Context, client *Client, fetcher Fetcher, opts Options) 
 	}
 	report.Judgments = JudgeAll(contract.Criteria(), result)
 
-	claims, err := resolveClaims(ctx, client, opts)
-	if err != nil {
-		return report, err
-	}
-	for _, claim := range claims {
-		report.Claims = append(report.Claims, claim.ID)
-	}
-	if len(claims) == 0 {
-		report.Skipped = "没有待验证的认领：认领是企业侧动作，验证方不代造"
-		return report, nil
-	}
 	if opts.DryRun {
-		report.Skipped = "dry-run：判定已算，未写回"
+		report.Skipped = "dry-run：判定已算，未打包未写回"
 		return report, nil
+	}
+
+	// 打包：交付单元是 Recipe + Dataset 成对，先在 evidence 之前落盘，好把包名写进证据
+	now := time.Now()
+	bundle, err := Package(contract, result, report.Judgments, now, DeliveryDir())
+	if err != nil {
+		return report, fmt.Errorf("打包失败: %w", err)
+	}
+	report.Bundle = &bundle
+	reference := fmt.Sprintf("；数据见交付包 %s.zip（%s，sha256 %s…）",
+		bundle.Name, bundle.ArtifactType(), bundle.SHA256[:8])
+	for i := range report.Judgments {
+		report.Judgments[i].Evidence += reference
 	}
 
 	for _, claim := range claims {
@@ -105,6 +123,11 @@ func Verify(ctx context.Context, client *Client, fetcher Fetcher, opts Options) 
 			}
 			report.Written++
 		}
+	}
+
+	// 登记 catalog：一次采集一份数据卷，按配方绑定；通过与否由 artifact_type 标
+	if err := RegisterVolume(CatalogDir(), VolumeOf(bundle, opts.Slug, claims[0].ID, now)); err != nil {
+		return report, fmt.Errorf("登记 catalog 失败: %w", err)
 	}
 	return report, nil
 }

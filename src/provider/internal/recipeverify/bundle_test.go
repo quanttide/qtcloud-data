@@ -1,0 +1,163 @@
+package recipeverify
+
+import (
+	"archive/zip"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+)
+
+func sampleContract() RecipeContract {
+	return RecipeContract{
+		Slug: "market-management",
+		Name: "麦肯锡营销案例采集",
+		Acceptance: []Criterion{
+			{ID: "reachable", Standard: "能采到", Check: "重跑一次", Evidence: "两次请求状态"},
+			{ID: "no-body", Standard: "不落正文", Check: "看字段集合", Evidence: "字段清单"},
+		},
+	}
+}
+
+func TestPackageWritesRecipeAndDataset(t *testing.T) {
+	now := time.Date(2026, 12, 9, 10, 52, 0, 0, time.UTC)
+	result := healthyResult()
+	judgments := JudgeAll([]string{"reachable", "no-body"}, result)
+
+	bundle, err := Package(sampleContract(), result, judgments, now, t.TempDir())
+	if err != nil {
+		t.Fatalf("打包失败: %v", err)
+	}
+	if bundle.Name != "market-management-20261209T105200Z" {
+		t.Errorf("包名要带配方与时间，实际 %s", bundle.Name)
+	}
+
+	reader, err := zip.OpenReader(bundle.Path)
+	if err != nil {
+		t.Fatalf("交付包不是合法 zip: %v", err)
+	}
+	defer reader.Close()
+	names := make([]string, 0, 3)
+	for _, file := range reader.File {
+		names = append(names, file.Name)
+	}
+	if len(names) != 3 || names[0] != "recipe.json" || names[1] != "dataset.json" || names[2] != "manifest.json" {
+		t.Fatalf("包内应有 recipe/dataset/manifest 三个文件，实际 %v", names)
+	}
+
+	dataset := readZipJSON[Dataset](t, reader, "dataset.json")
+	if dataset.Count != 3 || len(dataset.Records) != 3 {
+		t.Errorf("dataset 要带本次采到的 3 条，实际 %d 条", dataset.Count)
+	}
+	if dataset.Records[0].Topic == "" || dataset.Records[0].Date == "" {
+		t.Error("dataset 记录要带主题与发布日期")
+	}
+
+	recipe := readZipJSON[struct {
+		Recipe RecipeContract `json:"recipe"`
+	}](t, reader, "recipe.json")
+	if len(recipe.Recipe.Acceptance) != 2 || recipe.Recipe.Acceptance[0].Standard != "能采到" {
+		t.Error("recipe.json 要带契约原文，对方要照着复核")
+	}
+
+	manifest := readZipJSON[Manifest](t, reader, "manifest.json")
+	if len(manifest.Files) != 2 {
+		t.Errorf("manifest 记录的校验和应覆盖 recipe 与 dataset 两个文件，实际 %d", len(manifest.Files))
+	}
+	if manifest.Progress != "2/2" {
+		t.Errorf("manifest 要带判定进度，实际 %s", manifest.Progress)
+	}
+	for _, file := range manifest.Files {
+		if len(file.SHA256) != 64 {
+			t.Errorf("%s 的 sha256 不像 sha256: %q", file.Name, file.SHA256)
+		}
+	}
+}
+
+func TestBundleArtifactTypeFollowsVerdict(t *testing.T) {
+	now := time.Date(2026, 12, 9, 10, 52, 0, 0, time.UTC)
+	dir := t.TempDir()
+
+	passing, err := Package(sampleContract(), healthyResult(), JudgeAll([]string{"reachable", "no-body"}, healthyResult()), now, dir)
+	if err != nil {
+		t.Fatalf("打包失败: %v", err)
+	}
+	if passing.ArtifactType() != ArtifactFinalDelivery {
+		t.Errorf("五条全通过算交付，实际 %s", passing.ArtifactType())
+	}
+
+	blocked := healthyResult()
+	blocked.CN = Probe{Status: 567}
+	blocked.Entries, blocked.Hits, blocked.Records = nil, nil, nil
+	failing, err := Package(sampleContract(), blocked, JudgeAll([]string{"reachable", "no-body"}, blocked), now.Add(time.Hour), dir)
+	if err != nil {
+		t.Fatalf("打包失败: %v", err)
+	}
+	if failing.ArtifactType() != ArtifactPreReview {
+		t.Errorf("没通过只能算预审，实际 %s", failing.ArtifactType())
+	}
+	if failing.Path == passing.Path {
+		t.Error("两次打包不能互相覆盖")
+	}
+}
+
+func TestRegisterVolumeKeepsExistingEntries(t *testing.T) {
+	dir := t.TempDir()
+	first := Volume{Name: "old", Path: "/data/old.zip", Size: 1, ReceivedAt: "2026-12-01 00:00:00", Status: "received", ArtifactType: ArtifactPreReview}
+	if err := RegisterVolume(dir, first); err != nil {
+		t.Fatalf("首次登记失败: %v", err)
+	}
+
+	second := Volume{Name: "new", Path: "/data/new.zip", Size: 2, ReceivedAt: "2026-12-09 10:52:00", Status: "received", ArtifactType: ArtifactFinalDelivery, Recipe: "market-management"}
+	if err := RegisterVolume(dir, second); err != nil {
+		t.Fatalf("再次登记失败: %v", err)
+	}
+
+	raw, err := os.ReadFile(filepath.Join(dir, "registry.json"))
+	if err != nil {
+		t.Fatalf("read registry: %v", err)
+	}
+	entries := map[string]Volume{}
+	if err := json.Unmarshal(raw, &entries); err != nil {
+		t.Fatalf("registry.json 应是 name → volume 的表: %v", err)
+	}
+	if len(entries) != 2 || entries["old"].Path != "/data/old.zip" {
+		t.Errorf("登记新卷不能冲掉旧卷，实际 %+v", entries)
+	}
+	if entries["new"].Recipe != "market-management" {
+		t.Errorf("卷要认得出自己的配方，实际 %q", entries["new"].Recipe)
+	}
+}
+
+func TestRegisterVolumeRefusesBrokenRegistry(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "registry.json"), []byte("{not json"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	err := RegisterVolume(dir, Volume{Name: "x", Status: "received", ArtifactType: ArtifactPreReview})
+	if err == nil {
+		t.Error("registry.json 读不懂时要报错，不能悄悄覆盖别人的台账")
+	}
+}
+
+func readZipJSON[T any](t *testing.T, reader *zip.ReadCloser, name string) T {
+	t.Helper()
+	var zero T
+	for _, file := range reader.File {
+		if file.Name != name {
+			continue
+		}
+		opened, err := file.Open()
+		if err != nil {
+			t.Fatalf("打开 %s 失败: %v", name, err)
+		}
+		defer opened.Close()
+		if err := json.NewDecoder(opened).Decode(&zero); err != nil {
+			t.Fatalf("%s 不是合法 JSON: %v", name, err)
+		}
+		return zero
+	}
+	t.Fatalf("包里没有 %s", name)
+	return zero
+}

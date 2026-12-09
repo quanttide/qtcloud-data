@@ -67,6 +67,10 @@ func main() {
 		}
 		fmt.Printf("  %s  %-12s %s\n", verdict, judgment.Criterion, judgment.Evidence)
 	}
+	if report.Bundle != nil {
+		fmt.Printf("   交付包：%s（%s，%d 字节，sha256 %s…）\n",
+			report.Bundle.Path, report.Bundle.ArtifactType(), report.Bundle.Size, report.Bundle.SHA256[:8])
+	}
 	fmt.Printf("── 判定 %s", report.Progress())
 	if len(report.Claims) > 0 {
 		fmt.Printf("；认领 %v", report.Claims)

@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 ### Added
+- 交付包：一轮验证打成 `<slug>-<UTC>.zip`，内含 recipe.json（契约原文）、dataset.json（本次记录）、manifest.json（sha256 与判定结论）；没通过也打包，同名不覆盖。
+- 交付包登记进 catalog 的 registry.json，`recipe` 字段绑配方，`artifact_type` 按判定结果取 final_delivery / pre_review。
 - 配方验证任务 `cmd/qtcloud-verify` 与 `internal/recipeverify`：取 qtdata 契约的验收标准 id、真跑一遍采集、逐条写回结论与证据。
 - 判定按契约 id 分发（reachable / url-intact / coverage / fields / no-body），契约新增未实现的标准判「未实现」并写回，不静默跳过。
 - 被 WAF 安全验证页挡住（567）时记「被挡」，与能力缺陷分开写进 evidence；判定不通过同样写回。

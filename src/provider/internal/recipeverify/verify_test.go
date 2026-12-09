@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -58,6 +60,17 @@ func fakeProvider(t *testing.T, claimsJSON string, marks *[]recordedMark) *httpt
 	return httptest.NewServer(mux)
 }
 
+// withTempStores 把交付包与 catalog 指到临时目录，测试不往仓库里落文件。
+func withTempStores(t *testing.T) (deliveryDir, catalogDir string) {
+	t.Helper()
+	root := t.TempDir()
+	deliveryDir = filepath.Join(root, "delivery")
+	catalogDir = filepath.Join(root, "catalog")
+	t.Setenv("DELIVERY_DIR", deliveryDir)
+	t.Setenv("CATALOG_DIR", catalogDir)
+	return deliveryDir, catalogDir
+}
+
 func withStubCollector(t *testing.T, result Result) {
 	t.Helper()
 	original := collectors["test-recipe"]
@@ -75,6 +88,7 @@ func TestVerifyWritesEveryCriterionInContractOrder(t *testing.T) {
 	var marks []recordedMark
 	server := fakeProvider(t, `{"claims":[{"claim":{"id":"claim-1","recipe":"test-recipe"},"verified":false,"progress":"0/2"}]}`, &marks)
 	defer server.Close()
+	withTempStores(t)
 	withStubCollector(t, healthyResult())
 
 	report, err := Verify(context.Background(), NewClient(server.URL, "machine-token"), NewFetcher(), Options{Slug: "test-recipe"})
@@ -91,6 +105,15 @@ func TestVerifyWritesEveryCriterionInContractOrder(t *testing.T) {
 	if marks[0].ClaimID != "claim-1" {
 		t.Errorf("要写到认领 id 上，实际 %s", marks[0].ClaimID)
 	}
+	if report.Bundle == nil {
+		t.Fatal("正式跑要打包：交付单元是 Recipe + Dataset 成对")
+	}
+	if !strings.Contains(marks[0].Mark.Evidence, report.Bundle.Name) {
+		t.Errorf("evidence 要指向交付包，实际 %q", marks[0].Mark.Evidence)
+	}
+	if _, err := os.Stat(report.Bundle.Path); err != nil {
+		t.Errorf("交付包要真落盘，实际 %v", err)
+	}
 	if marks[0].Token != "machine-token" {
 		t.Errorf("写结论要用机器令牌，实际 %q", marks[0].Token)
 	}
@@ -104,6 +127,7 @@ func TestVerifyWritesFailuresToo(t *testing.T) {
 	server := fakeProvider(t, `{"claims":[{"claim":{"id":"claim-9","recipe":"test-recipe"},"verified":false,"progress":"1/2"}]}`, &marks)
 	defer server.Close()
 
+	withTempStores(t)
 	broken := healthyResult()
 	broken.Records[0].Date = ""
 	withStubCollector(t, broken)
@@ -180,6 +204,7 @@ func TestVerifyRejectsUnknownCriterionAsNotImplemented(t *testing.T) {
 	})
 	server := httptest.NewServer(mux)
 	defer server.Close()
+	withTempStores(t)
 	withStubCollector(t, healthyResult())
 
 	if _, err := Verify(context.Background(), NewClient(server.URL, "tok"), NewFetcher(), Options{Slug: "test-recipe"}); err != nil {

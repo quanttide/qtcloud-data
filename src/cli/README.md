@@ -22,7 +22,7 @@ v0.3.0 重点：统一成功 JSON envelope、catalog/pipeline/blueprint/contract
 | `pipeline` | 管道定义查看（list / show） |
 | `blueprint` | 蓝图定义查看（list / show，组合 contract + pipeline） |
 | `contract` | 契约定义查看（list / show） |
-| `catalog` | 管理本地数据目录和文件登记 |
+| `catalog` | 管理本地数据目录和文件登记（`--recipe` 绑定所属配方） |
 
 ## 安装
 

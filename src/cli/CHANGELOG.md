@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- `catalog add --recipe <slug>`：数据卷登记时绑定所属配方（交付单元是 Recipe + Dataset 成对）。`Volume` 增加可选 `recipe` 字段，旧 `registry.json` 缺该字段照常读。
+
 ## [0.3.1] - 2026-08-24
 
 ### Added

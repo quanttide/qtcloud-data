@@ -42,6 +42,9 @@ pub enum CatalogAction {
         /// 产物类型：pre_review / review_decision / final_delivery
         #[arg(long, default_value_t = VolumeArtifactType::PreReview)]
         artifact_type: VolumeArtifactType,
+        /// 所属配方 slug（交付时 Recipe 与 Dataset 成对）
+        #[arg(long)]
+        recipe: Option<String>,
     },
     /// 更新 volume 状态
     SetStatus {
@@ -155,6 +158,9 @@ pub struct Volume {
     pub status: VolumeStatus,
     #[serde(default)]
     pub artifact_type: VolumeArtifactType,
+    /// 所属配方 slug：交付单元是 Recipe + Dataset 成对，数据集要认得出自己的配方
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recipe: Option<String>,
 }
 
 pub struct RegisterVolume<'a> {
@@ -164,6 +170,7 @@ pub struct RegisterVolume<'a> {
     pub source: Option<&'a str>,
     pub status: VolumeStatus,
     pub artifact_type: VolumeArtifactType,
+    pub recipe: Option<&'a str>,
 }
 
 fn registry_path() -> PathBuf {
@@ -196,6 +203,7 @@ pub fn register_volume(input: RegisterVolume<'_>) -> Result<Volume, CliError> {
 ///         source: None,
 ///         status: qtcloud_data_cli::implementation::catalog::VolumeStatus::Received,
 ///         artifact_type: qtcloud_data_cli::implementation::catalog::VolumeArtifactType::PreReview,
+///         recipe: None,
 ///     },
 ///     &dir,
 /// );
@@ -236,6 +244,7 @@ pub fn register_volume_in(
         source: input.source.map(|source| source.to_string()),
         status: input.status,
         artifact_type: input.artifact_type,
+        recipe: input.recipe.map(|recipe| recipe.to_string()),
     };
 
     let registry_path = catalog_dir.join("registry.json");
@@ -263,12 +272,14 @@ pub fn run_with_mode(args: &CatalogArgs, mode: OutputMode) -> Result<(), CliErro
             provider,
             source,
             artifact_type,
+            recipe,
         } => add_with_mode(
             path,
             name.as_deref(),
             provider.as_deref(),
             source.as_deref(),
             artifact_type.clone(),
+            recipe.as_deref(),
             mode,
         ),
         CatalogAction::SetStatus { name, status } => {
@@ -345,6 +356,7 @@ fn add_with_mode(
     provider: Option<&str>,
     source: Option<&str>,
     artifact_type: VolumeArtifactType,
+    recipe: Option<&str>,
     mode: OutputMode,
 ) -> Result<(), CliError> {
     let volume = register_volume(RegisterVolume {
@@ -354,6 +366,7 @@ fn add_with_mode(
         source,
         status: VolumeStatus::Received,
         artifact_type,
+        recipe,
     })?;
 
     match mode {
@@ -455,6 +468,7 @@ mod tests {
                 source: Some("process:ABC-001-123"),
                 status: VolumeStatus::Delivered,
                 artifact_type: VolumeArtifactType::FinalDelivery,
+                recipe: None,
             },
             &catalog_dir,
         )
@@ -487,6 +501,7 @@ mod tests {
                 source: Some("review:ABC-001"),
                 status: VolumeStatus::Processed,
                 artifact_type: VolumeArtifactType::ReviewDecision,
+                recipe: None,
             },
             &catalog_dir,
         )
@@ -515,6 +530,7 @@ mod tests {
                 source: Some("process:ABC-001"),
                 status: VolumeStatus::Received,
                 artifact_type: VolumeArtifactType::PreReview,
+                recipe: None,
             },
             &catalog_dir,
         )
@@ -634,6 +650,7 @@ mod tests {
             None,
             None,
             VolumeArtifactType::PreReview,
+            None,
             OutputMode::Text,
         )
         .unwrap_err();
@@ -658,6 +675,7 @@ mod tests {
                 source: None,
                 status: VolumeStatus::Delivered,
                 artifact_type: VolumeArtifactType::FinalDelivery,
+                recipe: None,
             },
             catalog_dir,
         )
@@ -742,6 +760,7 @@ mod tests {
             Some("process"),
             None,
             VolumeArtifactType::PreReview,
+            Some("market-management"),
             OutputMode::Text,
         );
         unsafe {
