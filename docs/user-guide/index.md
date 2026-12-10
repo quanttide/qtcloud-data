@@ -10,7 +10,7 @@
 | 服务接口 | `GET /recipes` | 程序读取全量配方 |
 | 交付包 | `GET /recipe-bundles` | 取打包后的交付物 |
 
-接口基址：`https://api.quanttide.com/qtdata`。
+接口基址：`https://api.quanttide.com/qtdata`（API 网关，路由 `/qtdata/*` 回源 provider）。
 
 ## 读一条配方
 
