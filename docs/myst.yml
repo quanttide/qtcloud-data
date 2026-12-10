@@ -4,6 +4,9 @@ project:
   description: 数据采集配方的规格、清单与取数说明
   toc:
     - file: index.md
+    - title: 介绍
+      children:
+        - file: intro/lite.md
     - title: 用户指南
       children:
         - file: user-guide/index.md
