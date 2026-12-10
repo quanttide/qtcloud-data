@@ -11,6 +11,9 @@ project:
       children:
         - file: user-guide/index.md
         - file: user-guide/recipe.md
+    - title: 接口参考
+      children:
+        - file: api-references/provider.md
 site:
   template: book-theme
   options:
