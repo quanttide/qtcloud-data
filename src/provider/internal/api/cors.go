@@ -12,9 +12,10 @@ import (
 	"github.com/quanttide/qtcloud-data-provider/internal/config"
 )
 
-// defaultOrigins 是缺省放行名单：线上 lite 与本地开发。
+// defaultOrigins 是缺省放行名单：线上 lite、工作台与本地开发。
 var defaultOrigins = []string{
 	"https://lite.data.cloud.quanttide.com",
+	"https://studio.data.cloud.quanttide.com",
 	"https://data.cloud.quanttide.com",
 	"http://localhost:5173",
 	"http://127.0.0.1:5173",
