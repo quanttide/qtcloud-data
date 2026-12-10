@@ -7,7 +7,7 @@ on:
 
 env:
   # 配方快照由 provider 从持久层导出：数据在 provider 自己的 OSS 桶里
-  # （qtcloud-import 灌入），不再拉档案仓。
+  # （预先灌入），不再拉档案仓。
   QTCLOUD_DATA_STORE_DRIVER: oss
   QTCLOUD_DATA_STORE_PATH: qtcloud-data-provider
   QTCLOUD_OSS_ACCESS_KEY_ID: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
