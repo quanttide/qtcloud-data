@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## [0.1.0-alpha.2] - 2026-12-10
+
+### Changed
+- 接口基址改走 API 网关 `https://api.quanttide.com/qtdata`，不再直连函数计算域名；旧端点自仓库历史移除。
+
 ## [0.1.0-alpha.1] - 2026-12-10
 
 ### Added
