@@ -1,6 +1,6 @@
 version: 1
 project:
-  title: 量潮数据云
+  title: 量潮数据云产品文档
   description: 数据采集配方的规格、清单与取数说明
   toc:
     - file: index.md

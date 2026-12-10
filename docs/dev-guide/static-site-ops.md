@@ -79,6 +79,8 @@ aliyun oss set-acl oss://<bucket> public-read -b
 #    OSS REST API：PUT /?website
 #    body: <WebsiteConfiguration><IndexDocument><Suffix>index.html</Suffix></IndexDocument>
 #          <ErrorDocument><Key>error.html</Key></ErrorDocument></WebsiteConfiguration>
+#    多页站点（如 MyST 文档站的 /user-guide/）要加子目录首页：
+#    <IndexDocument><Suffix>index.html</Suffix><SupportSubDir>true</SupportSubDir></IndexDocument>
 
 # ⑤ 验证
 curl -s -o /dev/null -w "%{http_code}" https://<bucket>.oss-cn-hangzhou.aliyuncs.com/   # 期望 200
@@ -117,6 +119,7 @@ GitHub Release 按 tag 名自动重新关联，无需重建 Release。
 | `Put public bucket acl is not allowed` | **桶级 BlockPublicAccess=true**（新桶默认） | 关闭桶级 BPA 后重试（见上） |
 | CDN 访问 403，OSS 报 `Anonymous user has no right` | 桶私有 + CDN 匿名回源 | 桶开放公共读（或配置私有回源签名） |
 | 根路径 `/` 403，`index.html` 200 | 未开静态网站托管，空对象不可读 | 开启 `?website`，根路径自动映射 index.html |
+| 子目录 `/a/` 返回错误页（内容为 404 文档） | `IndexDocument` 未开子目录首页 | 加 `<SupportSubDir>true</SupportSubDir>` 后 `/a/` 映射 `/a/index.html` |
 | 签名直调 OSS 报 `SignatureDoesNotMatch` | CanonicalizedResource 桶级需带斜杠：`/{bucket}/?subresource`（不是 `/{bucket}?`） | 修正资源路径 |
 | `x-oss-cdn-auth: success` 但仍 403 | 该头仅表示请求走了 CDN 私有回源通道；**success + 200 才是正常**，403 说明回源被桶权限拒绝 | 解决桶权限（见上） |
 | 账号级 BPA 查询 | `GET /?publicAccessBlock`（二级域名）返回 `BlockPublicAccess=false` | 账号级未开启；问题在桶级 |
