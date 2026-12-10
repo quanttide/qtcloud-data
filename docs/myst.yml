@@ -14,6 +14,9 @@ project:
     - title: 接口参考
       children:
         - file: api-references/provider.md
+    - title: 参与编写
+      children:
+        - file: CONTRIBUTING.md
 site:
   template: book-theme
   options:
