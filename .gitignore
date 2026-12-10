@@ -13,6 +13,9 @@ target/
 # 运行时数据目录（测试/手动运行产物，不提交）
 .quanttide/
 
+# provider 本地持久层（file 驱动的数据根，不提交）
+src/provider/data/
+
 # Node
 node_modules/
 dist/

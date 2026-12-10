@@ -101,10 +101,13 @@ func subDir(value, root, name, fallback string) string {
 	return fallback
 }
 
-// DataDir 是本地数据根：QTCLOUD_DATA_ROOT 优先，否则 .quanttide/data。
-// file 驱动的 store 与 Objects 都以它为根。
+// DataDir 是本地数据根：QTCLOUD_DATA_ROOT 优先，否则 provider 目录下的 data/。
+// 运行数据不进 .quanttide/（那是元数据与契约的地盘），也不入库（.gitignore 过滤）。
 func (c *Config) DataDir() string {
-	return c.fallbackDataDir()
+	if c.DataRoot != "" {
+		return c.DataRoot
+	}
+	return "data"
 }
 
 func (c *Config) fallbackDataDir() string {
