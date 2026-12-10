@@ -1,0 +1,12 @@
+version: 1
+project:
+  title: 量潮数据云
+  description: 数据采集配方的规格、清单与取数说明
+  toc:
+    - file: index.md
+    - title: 用户指南
+      children:
+        - file: user-guide/index.md
+        - file: user-guide/cpi-monthly-index.md
+site:
+  template: book-theme
