@@ -48,9 +48,15 @@ jobs:
           access-key-id: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
           access-key-secret: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
 
-      # 长缓存：Flutter 产物文件名含内容哈希，可放心 max-age=31536000
+      # Flutter 产物文件名固定、无内容哈希：长缓存会让发版后新旧资源错配（白屏打不开）。
+      # 入口 HTML 每次回源，其余短缓存，与 deploy-lite 的 index.html no-cache 同口径。
       - name: Upload to OSS
-        run: ossutil cp src/studio/build/web/ oss://qtcloud-data-studio/ -r -f --meta=Cache-Control:public,max-age=31536000
+        run: |
+          ossutil cp src/studio/build/web/ oss://qtcloud-data-studio/ -r -f \
+            --exclude "index.html" \
+            --meta=Cache-Control:public,max-age=300
+          ossutil cp src/studio/build/web/index.html oss://qtcloud-data-studio/index.html -f \
+            --meta "Cache-Control:no-cache"
 
       # seed 数据（assets/data/）无内容哈希：长缓存会导致页面数据更新不生效，改用短缓存
       - name: Upload seed data with short cache
