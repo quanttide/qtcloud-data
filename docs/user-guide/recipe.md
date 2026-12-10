@@ -1,8 +1,10 @@
-# CPI 月度指数采集
+# 配方
 
-从东方财富数据中心转载的库取居民消费价格指数（月度、全国同比），整理成可入库、可引用出处的时间序列。用它说明一条配方里有什么、怎么用。
+配方是数据采集的单元：声明从哪取数、取什么、怎么算通过，验收随交付留证。一条配方由规格、蓝图、验收与交付四部分组成。本文按这四部分讲，各处以 CPI 月度指数采集（`cpi-monthly-index`）的具体值为例。
 
-## 概览
+## 规格
+
+规格是配方的声明，`GET /recipes` 返回。CPI 月度指数采集的规格：
 
 | 项 | 值 |
 |:---|:---|
@@ -10,27 +12,23 @@
 | 标识 | `cpi-monthly-index` |
 | 契约 | `cpi-monthly` |
 | 归属 | `macro-data` 宏观数据 |
-| 状态 | `wip`（进行中） |
+| 状态 | `wip` |
 | 来源 | [东方财富数据中心 CPI 页面](https://data.eastmoney.com/cjsj/cpi.html) |
 
-## 在哪看
+摘要写清取什么、整理成什么：从东方财富数据中心转载的库取居民消费价格指数（月度、全国同比），整理成可入库、可引用出处的时间序列。
 
-配方清单站 <https://lite.data.cloud.quanttide.com> 直接浏览；程序侧读接口：
+## 输入与输出
 
-```bash
-curl -s https://api.quanttide.com/qtdata/recipes
-```
+输入是取数参数，输出是交付字段，两者都带约束或保证。
 
-返回的每条记录含 `recipe`（规格）与 `blueprint`（取数蓝图）两部分，CPI 这条如下读出：
+### 输入
 
-```bash
-curl -s https://api.quanttide.com/qtdata/recipes \
-  | python3 -c "import json,sys; print(json.dumps(json.load(sys.stdin)[0]['recipe'], ensure_ascii=False, indent=2))"
-```
+| 参数 | 类型 | 说明 |
+|:-----|:-----|:-----|
+| `report` | string | 必填，固定 `RPT_ECONOMY_CPI` |
+| `window` | integer | 必填，取最近 1–120 个月，缺省 12 |
 
-## 字段与口径
-
-输出五列，每列带保证：
+### 输出
 
 | 字段 | 含义 | 保证 |
 |:-----|:-----|:-----|
@@ -40,18 +38,11 @@ curl -s https://api.quanttide.com/qtdata/recipes \
 | `unit` | 计量口径 | 恒为「上年同月=100」 |
 | `source` | 数据来源 | 恒为「国家统计局（东方财富数据中心转载）」，转载链路不省略 |
 
-`value` 缺测留空、不补值，`source` 写全转载链路——引用时出处可直接落到原始来源。
+`value` 缺测留空不补值，`source` 写全转载链路，引用时出处可直接落到原始来源。
 
-## 取数参数
+## 蓝图
 
-| 参数 | 类型 | 说明 |
-|:-----|:-----|:-----|
-| `report` | string | 必填，固定 `RPT_ECONOMY_CPI` |
-| `window` | integer | 必填，取最近 1–120 个月，缺省 12 |
-
-## 取数蓝图
-
-蓝图 `cpi-monthly-fetch` 四步，从接口取数到记录成型：
+蓝图是取数的步骤序列，每步写明动作、期望与流转。CPI 的蓝图 `cpi-monthly-fetch` 四步：
 
 1. **查转载库**：请求数据中心接口，带 `reportName=RPT_ECONOMY_CPI`，按报告期倒序取最近若干期；接口无鉴权。期望返回 JSON 且 `result.data` 非空。
 2. **取分月数据**：读 `result.data` 数组；`success` 为 `false` 时按 `message` 原话记失败原因。
@@ -60,7 +51,7 @@ curl -s https://api.quanttide.com/qtdata/recipes \
 
 ## 验收标准
 
-一条配方带五条验收标准，交付前逐条留证：
+验收标准随配方声明，交付前逐条判定并留证：
 
 | 标准 | 判定 | 留证 |
 |:-----|:-----|:-----|
@@ -72,4 +63,4 @@ curl -s https://api.quanttide.com/qtdata/recipes \
 
 ## 交付包
 
-交付包走 `GET /recipe-bundles`，与配方清单同一入口。配方状态为 `wip`，交付包随验收产出。
+交付包按配方标识取：`GET /recipe-bundles/<slug>`，清单入口 `GET /recipe-bundles`。包内数据与验收留证成对，配方状态为 `wip` 时交付包随验收产出。

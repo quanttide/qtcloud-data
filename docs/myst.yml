@@ -7,6 +7,8 @@ project:
     - title: 用户指南
       children:
         - file: user-guide/index.md
-        - file: user-guide/cpi-monthly-index.md
+        - file: user-guide/recipe.md
 site:
   template: book-theme
+  options:
+    folders: true
