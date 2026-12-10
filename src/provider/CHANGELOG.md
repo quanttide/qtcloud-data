@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [0.1.1-alpha.1] - 2026-12-10
+
+### 变更
+- 数据搬进自己的 OSS：配方、交付包、catalog 全走 `store.Objects` 持久层（file/oss 双驱动，key 即路径/对象键），生产读写 provider 自己的桶。
+- 下线档案目录读取：删 `ProfileDir`，镜像不再打包档案快照，FC 不再挂本地 catalog/delivery 路径；deploy-lite / deploy-studio 构建期改从 provider 桶导出快照。
+- 本地开发的数据根改用 provider 目录下的 `data/`（gitignore 过滤），不再落 `.quanttide/`。
+- 删除迁移命令 `qtcloud-import`。
+
 ## [0.1.0] - 2026-12-10
 
 ### 变更

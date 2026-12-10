@@ -233,7 +233,7 @@ func (h *Handler) ListRecipeBundles(w http.ResponseWriter, r *http.Request) {
 
 // GET /recipes — 从持久层列出配方（契约 + 蓝图 + 交付包条数）
 //
-// 数据云不内置配方内容，这条接口读的是持久层里导入的配方目录（qtcloud-import）。
+// 数据云不内置配方内容，这条接口读的是持久层里的配方目录。
 func (h *Handler) ListRecipes(w http.ResponseWriter, r *http.Request) {
 	recipes, err := recipeverify.ListRecipes(h.Objects)
 	if err != nil {
