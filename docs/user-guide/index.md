@@ -6,11 +6,10 @@
 
 | 入口 | 地址 | 用途 |
 |:-----|:-----|:-----|
-| 清单站 | https://lite.data.cloud.quanttide.com | 浏览配方与状态 |
-| 服务接口 | `GET /recipes` | 程序读取全量配方 |
-| 交付包 | `GET /recipe-bundles` | 取打包后的交付物 |
-
-接口基址：`https://api.quanttide.com/qtdata`（API 网关，路由 `/qtdata/*` 回源 provider）。
+| 清单站 | <https://lite.data.cloud.quanttide.com> | 浏览配方与状态 |
+| 配方清单接口 | <https://api.quanttide.com/qtdata/recipes> | 程序读取全量配方 |
+| 交付包接口 | <https://api.quanttide.com/qtdata/recipe-bundles> | 取打包后的交付物 |
+| 接口参考 | <https://docs.data.cloud.quanttide.com/api-references/provider/> | 端点与字段说明 |
 
 ## 读一条配方
 
