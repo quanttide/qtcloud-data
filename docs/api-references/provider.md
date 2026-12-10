@@ -69,8 +69,8 @@ curl https://api.quanttide.com/qtdata/recipes
 
 | 字段 | 类型 | 说明 |
 |:-----|:-----|:-----|
-| `recipe` | object | 配方规格，见[配方结构](#配方结构) |
-| `blueprint` | object \| 缺省 | 取数蓝图，见[蓝图结构](#蓝图结构) |
+| `recipe` | object | 配方规格，见下方「配方结构」 |
+| `blueprint` | object \| 缺省 | 取数蓝图，见下方「蓝图结构」 |
 | `bundles` | integer | 该配方已有交付包条数，来自 catalog |
 
 ### GET /recipe-bundles
@@ -98,7 +98,7 @@ curl https://api.quanttide.com/qtdata/recipes
 
 ### GET /blueprints/{name}
 
-返回单个蓝图全文，结构见[蓝图结构](#蓝图结构)。
+返回单个蓝图全文，结构见下方「蓝图结构」。
 
 | 错误 | 状态码 |
 |:-----|:-------|
@@ -107,7 +107,7 @@ curl https://api.quanttide.com/qtdata/recipes
 
 ### POST /blueprints/{name}/runs
 
-按蓝图触发一次运行，成功返回 201 与运行记录（见[运行记录](#运行记录)）。
+按蓝图触发一次运行，成功返回 201 与运行记录（见下方「运行记录」）。
 
 ```json
 {"customer_id": "demo", "input_path": "/data/in", "work_dir": "/data/out"}
