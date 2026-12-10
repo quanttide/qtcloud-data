@@ -6,8 +6,8 @@ import (
 	"github.com/quanttide/qtcloud-data-provider/internal/store"
 )
 
-func Router(s *store.Store) http.Handler {
-	h := NewHandler(s)
+func Router(s *store.Store, objs store.Objects) http.Handler {
+	h := NewHandler(s, objs)
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /providers", h.ListProviders)

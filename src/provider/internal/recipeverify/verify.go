@@ -10,6 +10,8 @@ import (
 	"context"
 	"fmt"
 	"time"
+
+	"github.com/quanttide/qtcloud-data-provider/internal/store"
 )
 
 // Verifier 是验证方标识，写进每条结论。
@@ -54,10 +56,10 @@ func (r Report) Progress() string {
 
 // Verify 跑一次配方验证。
 //
-// 契约取自档案目录，与本工具零外部依赖；client 为 nil 表示没有对接目标，
+// 契约与取数入口取自持久层，与本工具零外部依赖；client 为 nil 表示没有对接目标，
 // 这一轮只判、只打包、只落档，不写回也不登记。
-func Verify(ctx context.Context, client *Client, fetcher Fetcher, opts Options) (Report, error) {
-	contract, err := LoadContract(opts.Slug)
+func Verify(ctx context.Context, client *Client, fetcher Fetcher, objs store.Objects, opts Options) (Report, error) {
+	contract, err := LoadContract(objs, opts.Slug)
 	if err != nil {
 		return Report{}, err
 	}
@@ -82,7 +84,7 @@ func Verify(ctx context.Context, client *Client, fetcher Fetcher, opts Options) 
 		report.Skipped = "未配置写回目标：只判定、打包、落档"
 	}
 
-	collector, err := CollectorFor(opts.Slug)
+	collector, err := CollectorFor(objs, opts.Slug)
 	if err != nil {
 		return report, err
 	}
@@ -105,7 +107,7 @@ func Verify(ctx context.Context, client *Client, fetcher Fetcher, opts Options) 
 
 	// 打包：交付单元是 Recipe + Dataset 成对，先在 evidence 之前落盘，好把包名写进证据
 	now := time.Now()
-	bundle, err := Package(contract, result, report.Judgments, now, DeliveryDir())
+	bundle, err := Package(contract, result, report.Judgments, now, objs)
 	if err != nil {
 		return report, fmt.Errorf("打包失败: %w", err)
 	}
@@ -136,7 +138,7 @@ func Verify(ctx context.Context, client *Client, fetcher Fetcher, opts Options) 
 	if len(claims) > 0 {
 		source = claims[0].ID
 	}
-	if err := RegisterVolume(CatalogDir(), VolumeOf(bundle, opts.Slug, source, now)); err != nil {
+	if err := RegisterVolume(objs, VolumeOf(bundle, opts.Slug, source, now)); err != nil {
 		return report, fmt.Errorf("登记 catalog 失败: %w", err)
 	}
 	return report, nil

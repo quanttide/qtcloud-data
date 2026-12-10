@@ -2,36 +2,32 @@ package recipeverify
 
 import (
 	"context"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/quanttide/qtcloud-data-provider/internal/store"
 )
 
-// withScriptProfile 造一个档案目录：verify.json 加（可选）产出文件。
-func withScriptProfile(t *testing.T, spec, out string) {
+// withScriptObjects 造一个本地持久层：verify.json 加（可选）产出文件。
+func withScriptObjects(t *testing.T, spec, out string) store.Objects {
 	t.Helper()
-	root := t.TempDir()
-	dir := filepath.Join(root, "demo")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(dir, "verify.json"), []byte(spec), 0o644); err != nil {
+	objs := store.NewFileObjects(t.TempDir())
+	if err := objs.Put(recipeKey("demo", "verify.json"), []byte(spec)); err != nil {
 		t.Fatal(err)
 	}
 	if out != "" {
-		if err := os.WriteFile(filepath.Join(dir, "out.json"), []byte(out), 0o644); err != nil {
+		if err := objs.Put(recipeKey("demo", "out.json"), []byte(out)); err != nil {
 			t.Fatal(err)
 		}
 	}
-	t.Setenv("QTCLOUD_DATA_PROFILE_DIR", root)
+	return objs
 }
 
 func TestScriptCollectorReadsStdout(t *testing.T) {
-	withScriptProfile(t, `{"collect":["cat","out.json"],"window":12,"source":"测试来源"}`,
+	objs := withScriptObjects(t, `{"collect":["cat","out.json"],"window":12,"source":"测试来源"}`,
 		`{"series":[{"period":"2026-11","indicator":"X","value":100.6,"unit":"上年同月=100","source":"测试来源","raw":"100.6"}]}`)
 
-	collector, err := CollectorFor("demo")
+	collector, err := CollectorFor(objs, "demo")
 	if err != nil {
 		t.Fatalf("取采集器失败: %v", err)
 	}
@@ -51,8 +47,8 @@ func TestScriptCollectorReadsStdout(t *testing.T) {
 }
 
 func TestScriptCollectorMarksExitFailureAsBlocked(t *testing.T) {
-	withScriptProfile(t, `{"collect":["sh","-c","echo 站点 403 >&2; exit 1"]}`, "")
-	collector, err := CollectorFor("demo")
+	objs := withScriptObjects(t, `{"collect":["sh","-c","echo 站点 403 >&2; exit 1"]}`, "")
+	collector, err := CollectorFor(objs, "demo")
 	if err != nil {
 		t.Fatalf("取采集器失败: %v", err)
 	}
@@ -69,8 +65,8 @@ func TestScriptCollectorMarksExitFailureAsBlocked(t *testing.T) {
 }
 
 func TestScriptCollectorRejectsNonJSONOutput(t *testing.T) {
-	withScriptProfile(t, `{"collect":["sh","-c","echo 这不是 JSON"]}`, "")
-	collector, err := CollectorFor("demo")
+	objs := withScriptObjects(t, `{"collect":["sh","-c","echo 这不是 JSON"]}`, "")
+	collector, err := CollectorFor(objs, "demo")
 	if err != nil {
 		t.Fatalf("取采集器失败: %v", err)
 	}
@@ -80,8 +76,8 @@ func TestScriptCollectorRejectsNonJSONOutput(t *testing.T) {
 }
 
 func TestScriptCollectorMarksEmptyOutputAsBlocked(t *testing.T) {
-	withScriptProfile(t, `{"collect":["sh","-c","echo {}"]}`, "")
-	collector, err := CollectorFor("demo")
+	objs := withScriptObjects(t, `{"collect":["sh","-c","echo {}"]}`, "")
+	collector, err := CollectorFor(objs, "demo")
 	if err != nil {
 		t.Fatalf("取采集器失败: %v", err)
 	}

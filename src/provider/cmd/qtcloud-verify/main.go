@@ -1,8 +1,9 @@
-// qtcloud-verify 跑一次配方验证：按档案目录的声明取数、按契约快照判、打包落档。
+// qtcloud-verify 跑一次配方验证：按持久层的声明取数、按契约快照判、打包落档。
 //
-// 数据云零依赖：契约与取数入口都来自档案目录（PROFILE_DIR/<slug>/），不请求任何外部服务。
+// 数据云零依赖：契约与取数入口都来自持久层（recipe/<slug>/），不请求任何外部服务。
+// 持久层默认本地目录，配 QTCLOUD_DATA_STORE_DRIVER=oss 则读写对象存储。
 //
-//	PROFILE_DIR=data/profile qtcloud-verify -slug cpi-monthly-index
+//	qtcloud-verify -slug cpi-monthly-index
 //
 // 参数：
 //
@@ -23,6 +24,7 @@ import (
 	"time"
 
 	"github.com/quanttide/qtcloud-data-provider/internal/recipeverify"
+	"github.com/quanttide/qtcloud-data-provider/internal/store"
 )
 
 func main() {
@@ -52,8 +54,13 @@ func main() {
 	if *provider != "" {
 		client = recipeverify.NewClient(*provider, *token)
 	}
+	objs, err := store.ObjectsFromEnv()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "✗ 打开持久层失败：%v\n", err)
+		os.Exit(2)
+	}
 	started := time.Now()
-	report, err := recipeverify.Verify(ctx, client, recipeverify.NewFetcher(), recipeverify.Options{
+	report, err := recipeverify.Verify(ctx, client, recipeverify.NewFetcher(), objs, recipeverify.Options{
 		Slug:    *slug,
 		ClaimID: *claimID,
 		DryRun:  *dryRun,

@@ -66,11 +66,6 @@ resource "alicloud_fcv3_function" "this" {
     QTCLOUD_DATA_STORE_DRIVER = "oss"
     QTCLOUD_DATA_STORE_PATH   = alicloud_oss_bucket.provider.bucket
     QTCLOUD_DATA_STORE_KEY    = "provider-jobs.json"
-    QTCLOUD_DATA_PROFILE_DIR  = "/app/profile"
-    QTCLOUD_DATA_CATALOG_DIR  = "/tmp/qtcloud-data/catalog"
-    # 交付包读镜像里的档案定稿（与 deploy-studio.yml 导出时同一口径）；
-    # /tmp 是临时盘，指过去等于读不到
-    QTCLOUD_DATA_DELIVERY_DIR       = "/app/profile"
     QTCLOUD_DATA_PIPELINE_WORK_ROOT = "/tmp/qtcloud-data/work"
     QTCLOUD_OSS_ENDPOINT            = var.oss_endpoint
     QTCLOUD_OSS_ACCESS_KEY_ID       = var.oss_access_key_id

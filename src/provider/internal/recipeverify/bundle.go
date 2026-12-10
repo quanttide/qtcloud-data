@@ -5,18 +5,19 @@ package recipeverify
 // 交付单元就是这两样：一条配方（含契约原文，对方可照着复跑）加本次采到的数据。
 // 包里三个文件：contract.json（契约快照）、dataset.json（案例记录）、manifest.json（校验和与判定结论）。
 // 打包与通过与否无关：没通过的也要留下来，才能看差在哪；能不能交付由 catalog 的 artifact_type 标。
+//
+// 落盘走持久层：zip 是 delivery/<包名>.zip，定稿三件套是 delivery/<slug>/<文件>。
 
 import (
 	"archive/zip"
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
 	"time"
 
-	"github.com/quanttide/qtcloud-data-provider/internal/config"
+	"github.com/quanttide/qtcloud-data-provider/internal/store"
 )
 
 // 交付包内固定三个文件名。
@@ -25,6 +26,9 @@ const (
 	bundleDatasetFile  = "dataset.json"
 	bundleManifestFile = "manifest.json"
 )
+
+// deliveryPrefix 是交付包在持久层里的前缀。
+const deliveryPrefix = "delivery/"
 
 // artifact_type 取值，与 catalog 的 registry.json 口径一致。
 const (
@@ -72,19 +76,10 @@ type Bundle struct {
 	AllPassed bool
 }
 
-// DeliveryDir 是交付包目录（QTCLOUD_DATA_DELIVERY_DIR 的解析在 internal/config）。
-func DeliveryDir() string {
-	return config.Load().DeliveryDir
-}
-
-// Package 把契约快照与这次采到的数据打成 zip；now 可注入，便于测试。
-func Package(recipe RecipeContract, result Result, judgments []Judgment, now time.Time, outDir string) (Bundle, error) {
+// Package 把契约快照与这次采到的数据打成 zip 存进持久层；now 可注入，便于测试。
+func Package(recipe RecipeContract, result Result, judgments []Judgment, now time.Time, objs store.Objects) (Bundle, error) {
 	stamp := now.UTC().Format("20060102T150405Z")
 	bundleName := fmt.Sprintf("%s-%s", recipe.Slug, stamp)
-	if err := os.MkdirAll(outDir, 0o755); err != nil {
-		return Bundle{}, fmt.Errorf("创建交付目录失败: %w", err)
-	}
-	path := filepath.Join(outDir, bundleName+".zip")
 
 	records := result.Records
 	if records == nil {
@@ -141,28 +136,25 @@ func Package(recipe RecipeContract, result Result, judgments []Judgment, now tim
 		bundleDatasetFile:  datasetJSON,
 		bundleManifestFile: manifestJSON,
 	}
-	if err := writeZip(path, files); err != nil {
+	zipBytes, err := buildZip(files)
+	if err != nil {
+		return Bundle{}, err
+	}
+	key := deliveryPrefix + bundleName + ".zip"
+	if err := objs.Put(key, zipBytes); err != nil {
+		return Bundle{}, fmt.Errorf("写交付包失败: %w", err)
+	}
+	// 同时把三份原文放到 delivery/<slug>/ ：定稿按配方 slug 收，那边存的就是这份数据，
+	// 不另存一套。zip 留着做每轮的留档，定稿只保留最近一次。
+	if err := putBundleDir(objs, recipe.Slug, files); err != nil {
 		return Bundle{}, err
 	}
 
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		return Bundle{}, err
-	}
-	info, err := os.Stat(path)
-	if err != nil {
-		return Bundle{}, err
-	}
-	// 同时把三份原文落到 <outDir>/<slug>/ ：档案仓按配方 slug 收定稿，那边存的就是这份数据，
-	// 不另存一套。zip 留着做每轮的留档，目录只保留最近一次。
-	if err := writeBundleDir(filepath.Join(outDir, recipe.Slug), files); err != nil {
-		return Bundle{}, err
-	}
-	sum := sha256.Sum256(raw)
+	sum := sha256.Sum256(zipBytes)
 	return Bundle{
 		Name:      bundleName,
-		Path:      path,
-		Size:      info.Size(),
+		Path:      key,
+		Size:      int64(len(zipBytes)),
 		SHA256:    hex.EncodeToString(sum[:]),
 		Manifest:  manifest,
 		AllPassed: allPassed,
@@ -174,38 +166,34 @@ func checksum(name string, raw []byte) BundleFile {
 	return BundleFile{Name: name, Bytes: len(raw), SHA256: hex.EncodeToString(sum[:])}
 }
 
-// writeBundleDir 把包内三份原文写到 <dir>，覆盖上一轮：目录装定稿，zip 装历史。
-func writeBundleDir(dir string, files map[string][]byte) error {
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return fmt.Errorf("创建配方目录失败: %w", err)
-	}
+// putBundleDir 把包内三份原文写到 delivery/<slug>/，覆盖上一轮：定稿装最新，zip 装历史。
+func putBundleDir(objs store.Objects, slug string, files map[string][]byte) error {
 	for _, name := range []string{bundleContractFile, bundleDatasetFile, bundleManifestFile} {
-		if err := os.WriteFile(filepath.Join(dir, name), files[name], 0o644); err != nil {
-			return fmt.Errorf("写入 %s 失败: %w", name, err)
+		key := deliveryPrefix + slug + "/" + name
+		if err := objs.Put(key, files[name]); err != nil {
+			return fmt.Errorf("写入 %s 失败: %w", key, err)
 		}
 	}
 	return nil
 }
 
-func writeZip(path string, files map[string][]byte) error {
-	file, err := os.Create(path)
-	if err != nil {
-		return fmt.Errorf("创建交付包失败: %w", err)
-	}
-	defer file.Close()
-
-	writer := zip.NewWriter(file)
-	// 固定写入顺序：recipe → dataset → manifest，便于比对校验和
+// buildZip 在内存里打好包：固定写入顺序 recipe → dataset → manifest，便于比对校验和。
+func buildZip(files map[string][]byte) ([]byte, error) {
+	var buf bytes.Buffer
+	writer := zip.NewWriter(&buf)
 	for _, name := range []string{bundleContractFile, bundleDatasetFile, bundleManifestFile} {
 		entry, err := writer.Create(name)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if _, err := entry.Write(files[name]); err != nil {
-			return err
+			return nil, err
 		}
 	}
-	return writer.Close()
+	if err := writer.Close(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
 }
 
 // ArtifactType 决定这个包在 catalog 里算什么：五条全通过才算交付，否则还停在预审。

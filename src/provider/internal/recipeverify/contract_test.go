@@ -1,21 +1,17 @@
 package recipeverify
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/quanttide/qtcloud-data-provider/internal/config"
 )
 
-func TestLoadContractFromProfile(t *testing.T) {
-	withProfile(t, "demo", `{"collect":["true"]}`)
+func TestLoadContractFromObjects(t *testing.T) {
+	objs := withObjects(t, "demo", `{"collect":["true"]}`)
 	raw := `{"recipe":{"slug":"demo","name":"演示配方","acceptance":[{"id":"reachable","standard":"能取到"}]}}`
-	if err := os.WriteFile(filepath.Join(config.Load().ProfileDir, "demo", contractFile), []byte(raw), 0o644); err != nil {
+	if err := objs.Put(recipeKey("demo", contractFile), []byte(raw)); err != nil {
 		t.Fatal(err)
 	}
-	contract, err := LoadContract("demo")
+	contract, err := LoadContract(objs, "demo")
 	if err != nil {
 		t.Fatalf("读契约失败: %v", err)
 	}
@@ -25,8 +21,8 @@ func TestLoadContractFromProfile(t *testing.T) {
 }
 
 func TestLoadContractSaysWhereItIsMissing(t *testing.T) {
-	withProfile(t, "demo", `{"collect":["true"]}`)
-	_, err := LoadContract("demo")
+	objs := withObjects(t, "demo", `{"collect":["true"]}`)
+	_, err := LoadContract(objs, "demo")
 	if err == nil || !strings.Contains(err.Error(), "contract.json") {
 		t.Fatalf("缺契约要指出去缺哪个文件，实际 %v", err)
 	}
@@ -36,12 +32,12 @@ func TestLoadContractSaysWhereItIsMissing(t *testing.T) {
 }
 
 func TestLoadContractRejectsEmptyAcceptance(t *testing.T) {
-	withProfile(t, "demo", `{"collect":["true"]}`)
+	objs := withObjects(t, "demo", `{"collect":["true"]}`)
 	raw := `{"recipe":{"slug":"demo","acceptance":[]}}`
-	if err := os.WriteFile(filepath.Join(config.Load().ProfileDir, "demo", contractFile), []byte(raw), 0o644); err != nil {
+	if err := objs.Put(recipeKey("demo", contractFile), []byte(raw)); err != nil {
 		t.Fatal(err)
 	}
-	_, err := LoadContract("demo")
+	_, err := LoadContract(objs, "demo")
 	if err == nil || !strings.Contains(err.Error(), "没有验收标准") {
 		t.Fatalf("没标准不能当全过，实际 %v", err)
 	}

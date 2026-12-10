@@ -2,26 +2,26 @@ package recipeverify
 
 import (
 	"encoding/json"
-	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/quanttide/qtcloud-data-provider/internal/store"
 )
 
 func TestListAndReadBundle(t *testing.T) {
-	deliveryDir := t.TempDir()
-	catalogDir := t.TempDir()
+	objs := store.NewFileObjects(t.TempDir())
 	now := time.Date(2026, 12, 9, 11, 30, 0, 0, time.UTC)
 	result := healthySeries()
 
-	bundle, err := Package(sampleContract(), result, JudgeAll([]string{"reachable", "fields"}, result), now, deliveryDir)
+	bundle, err := Package(sampleContract(), result, JudgeAll([]string{"reachable", "fields"}, result), now, objs)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := RegisterVolume(catalogDir, VolumeOf(bundle, "market-management", "claim-1", now)); err != nil {
+	if err := RegisterVolume(objs, VolumeOf(bundle, "market-management", "claim-1", now)); err != nil {
 		t.Fatal(err)
 	}
 
-	list, err := ListBundles(deliveryDir, catalogDir)
+	list, err := ListBundles(objs)
 	if err != nil {
 		t.Fatalf("列表失败: %v", err)
 	}
@@ -36,7 +36,7 @@ func TestListAndReadBundle(t *testing.T) {
 		t.Errorf("要从 catalog 取 artifact_type，实际 %q", summary.ArtifactType)
 	}
 
-	content, err := ReadBundle(deliveryDir, bundle.Name)
+	content, err := ReadBundle(objs, bundle.Name)
 	if err != nil {
 		t.Fatalf("读包失败: %v", err)
 	}
@@ -56,10 +56,10 @@ func TestListAndReadBundle(t *testing.T) {
 	}
 }
 
-func TestListBundlesEmptyDirIsNotError(t *testing.T) {
-	list, err := ListBundles(filepath.Join(t.TempDir(), "missing"), t.TempDir())
+func TestListBundlesEmptyIsNotError(t *testing.T) {
+	list, err := ListBundles(store.NewFileObjects(t.TempDir()))
 	if err != nil {
-		t.Fatalf("目录不存在不该报错: %v", err)
+		t.Fatalf("持久层为空不该报错: %v", err)
 	}
 	if len(list) != 0 {
 		t.Errorf("应为空列表，实际 %d 条", len(list))
@@ -67,7 +67,7 @@ func TestListBundlesEmptyDirIsNotError(t *testing.T) {
 }
 
 func TestReadBundleRejectsPathTraversal(t *testing.T) {
-	if _, err := ReadBundle(t.TempDir(), "../etc/passwd"); err == nil {
+	if _, err := ReadBundle(store.NewFileObjects(t.TempDir()), "../etc/passwd"); err == nil {
 		t.Error("包名带路径分隔符要拒绝")
 	}
 }

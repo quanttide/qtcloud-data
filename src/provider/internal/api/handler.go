@@ -20,11 +20,12 @@ import (
 )
 
 type Handler struct {
-	Store *store.Store
+	Store   *store.Store
+	Objects store.Objects
 }
 
-func NewHandler(s *store.Store) *Handler {
-	return &Handler{Store: s}
+func NewHandler(s *store.Store, objs store.Objects) *Handler {
+	return &Handler{Store: s, Objects: objs}
 }
 
 // GET /providers — 列出支持的提供商
@@ -221,7 +222,7 @@ func (h *Handler) ListProcessJobs(w http.ResponseWriter, r *http.Request) {
 
 // GET /recipe-bundles — 交付包列表：Studio 与人工校验读它
 func (h *Handler) ListRecipeBundles(w http.ResponseWriter, r *http.Request) {
-	bundles, err := recipeverify.ListBundles(recipeverify.DeliveryDir(), recipeverify.CatalogDir())
+	bundles, err := recipeverify.ListBundles(h.Objects)
 	if err != nil {
 		log.Printf("读取交付包失败: %v", err)
 		http.Error(w, "failed to list recipe bundles", http.StatusInternalServerError)
@@ -230,11 +231,11 @@ func (h *Handler) ListRecipeBundles(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, bundles)
 }
 
-// GET /recipes — 从档案目录列出配方（契约 + 蓝图 + 交付包条数）
+// GET /recipes — 从持久层列出配方（契约 + 蓝图 + 交付包条数）
 //
-// 数据云不内置配方内容，这条接口读的是档案：档案里有的才列得出来。
+// 数据云不内置配方内容，这条接口读的是持久层里导入的配方目录（qtcloud-import）。
 func (h *Handler) ListRecipes(w http.ResponseWriter, r *http.Request) {
-	recipes, err := recipeverify.ListRecipes(recipeverify.ProfileDir(), recipeverify.DeliveryDir(), recipeverify.CatalogDir())
+	recipes, err := recipeverify.ListRecipes(h.Objects)
 	if err != nil {
 		log.Printf("读取配方清单失败: %v", err)
 		http.Error(w, "failed to list recipes", http.StatusInternalServerError)
@@ -245,7 +246,7 @@ func (h *Handler) ListRecipes(w http.ResponseWriter, r *http.Request) {
 
 // GET /recipe-bundles/{name} — 包内三份原文：契约、数据、判定
 func (h *Handler) GetRecipeBundle(w http.ResponseWriter, r *http.Request) {
-	content, err := recipeverify.ReadBundle(recipeverify.DeliveryDir(), r.PathValue("name"))
+	content, err := recipeverify.ReadBundle(h.Objects, r.PathValue("name"))
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			http.Error(w, "bundle not found", http.StatusNotFound)

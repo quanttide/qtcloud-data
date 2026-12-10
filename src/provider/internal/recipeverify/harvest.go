@@ -2,7 +2,7 @@ package recipeverify
 
 // 采集的公共事实：一次取数的观测、产出记录、序列点、一轮结果。
 //
-// 具体配方怎么取数不在这里——取数入口与判定参数由档案目录的 verify.json 声明，
+// 具体配方怎么取数不在这里——取数入口与判定参数由持久层的 verify.json 声明，
 // 执行见 script.go。本文件只留与配方无关的类型和 HTTP 工具。
 
 import (
@@ -11,6 +11,8 @@ import (
 	"io"
 	"net/http"
 	"time"
+
+	"github.com/quanttide/qtcloud-data-provider/internal/store"
 )
 
 // 默认 UA 与节流预算：脚本自己发请求时可用也可不用，这里只给工具自带的 Fetcher 用。
@@ -116,11 +118,11 @@ type Collector interface {
 	Collect(ctx context.Context, fetcher Fetcher, keywords []string) (Result, error)
 }
 
-// CollectorFor 按档案声明取采集器；档案里没有 verify.json 就报清缺什么。
-func CollectorFor(slug string) (Collector, error) {
-	spec, dir, err := LoadSpec(slug)
+// CollectorFor 按持久层声明取采集器；没有 verify.json 就报清缺什么。
+func CollectorFor(objs store.Objects, slug string) (Collector, error) {
+	spec, err := LoadSpec(objs, slug)
 	if err != nil {
 		return nil, fmt.Errorf("%w（配方 %s）", err, slug)
 	}
-	return scriptCollector{spec: spec, dir: dir}, nil
+	return scriptCollector{spec: spec, objs: objs, slug: slug}, nil
 }

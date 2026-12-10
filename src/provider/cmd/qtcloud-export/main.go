@@ -1,12 +1,11 @@
 // qtcloud-export 把配方清单与交付包导出成静态 JSON，供静态站直接读。
 //
 // 前端从数据云的接口取数；站点部署在没有后端的环境里时，就用本命令把同一批数据
-// 导成静态快照，构建时一并上传。导出的是 provider 从档案目录读到的内容，不是手写常量。
+// 导成静态快照，构建时一并上传。导出的是持久层里的内容，不是手写常量。
 //
 // 用法：
 //
-//	PROFILE_DIR=data/profile DELIVERY_DIR=data/profile CATALOG_DIR=.quanttide/data/catalog \
-//	  qtcloud-export -out <前端目录>/public/data
+//	QTCLOUD_DATA_STORE_DRIVER=oss qtcloud-export -out <前端目录>/public/data
 //
 // 产出：
 //
@@ -23,6 +22,7 @@ import (
 	"path/filepath"
 
 	"github.com/quanttide/qtcloud-data-provider/internal/recipeverify"
+	"github.com/quanttide/qtcloud-data-provider/internal/store"
 )
 
 func main() {
@@ -37,15 +37,20 @@ func main() {
 		os.Exit(2)
 	}
 
-	recipes, err := recipeverify.ListRecipes(recipeverify.ProfileDir(), recipeverify.DeliveryDir(), recipeverify.CatalogDir())
+	objs, err := store.ObjectsFromEnv()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "✗ 打开持久层失败：%v\n", err)
+		os.Exit(2)
+	}
+
+	recipes, err := recipeverify.ListRecipes(objs)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "✗ 读配方清单失败：%v\n", err)
 		os.Exit(2)
 	}
 	if len(recipes) == 0 {
-		// 导出空清单等于把线上页面换成空白，属配置错误：档案目录指错了或子模块没检出
-		fmt.Fprintf(os.Stderr, "✗ 配方清单为空（PROFILE_DIR=%s）：检查档案目录是否指对、子模块是否检出\n",
-			recipeverify.ProfileDir())
+		// 导出空清单等于把线上页面换成空白，属配置错误：持久层指错了或配方还没导入
+		fmt.Fprintln(os.Stderr, "✗ 配方清单为空：检查持久层配置（QTCLOUD_DATA_STORE_DRIVER / STORE_PATH）与配方是否已导入")
 		os.Exit(2)
 	}
 	if err := writeJSON(filepath.Join(*out, "recipes.json"), recipes); err != nil {
@@ -53,7 +58,7 @@ func main() {
 		os.Exit(2)
 	}
 
-	bundles, err := recipeverify.ListBundles(recipeverify.DeliveryDir(), recipeverify.CatalogDir())
+	bundles, err := recipeverify.ListBundles(objs)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "✗ 读交付包失败：%v\n", err)
 		os.Exit(2)
@@ -65,7 +70,7 @@ func main() {
 
 	written := 0
 	for _, summary := range bundles {
-		content, err := recipeverify.ReadBundle(recipeverify.DeliveryDir(), summary.Name)
+		content, err := recipeverify.ReadBundle(objs, summary.Name)
 		if err != nil {
 			// 单个坏包跳过，不让整次导出失败
 			fmt.Fprintf(os.Stderr, "  跳过 %s：%v\n", summary.Name, err)

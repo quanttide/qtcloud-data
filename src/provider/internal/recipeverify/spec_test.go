@@ -1,31 +1,27 @@
 package recipeverify
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/quanttide/qtcloud-data-provider/internal/store"
 )
 
-func withProfile(t *testing.T, slug, verifyJSON string) string {
+// withObjects 造一个本地持久层，写入某条配方的 verify.json。
+func withObjects(t *testing.T, slug, verifyJSON string) store.Objects {
 	t.Helper()
-	root := t.TempDir()
+	objs := store.NewFileObjects(t.TempDir())
 	if verifyJSON != "" {
-		dir := filepath.Join(root, slug)
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(dir, "verify.json"), []byte(verifyJSON), 0o644); err != nil {
+		if err := objs.Put(recipeKey(slug, "verify.json"), []byte(verifyJSON)); err != nil {
 			t.Fatal(err)
 		}
 	}
-	t.Setenv("QTCLOUD_DATA_PROFILE_DIR", root)
-	return root
+	return objs
 }
 
 func TestLoadSpecReadsDeclaredEntry(t *testing.T) {
-	withProfile(t, "demo", `{"collect":["python3","fetch.py"],"window":12,"source":"某来源","keywords":["CPI"]}`)
-	spec, dir, err := LoadSpec("demo")
+	objs := withObjects(t, "demo", `{"collect":["python3","fetch.py"],"window":12,"source":"某来源","keywords":["CPI"]}`)
+	spec, err := LoadSpec(objs, "demo")
 	if err != nil {
 		t.Fatalf("读声明失败: %v", err)
 	}
@@ -35,14 +31,11 @@ func TestLoadSpecReadsDeclaredEntry(t *testing.T) {
 	if spec.Window != 12 || spec.Source != "某来源" {
 		t.Errorf("判定参数没读全: %+v", spec)
 	}
-	if !strings.HasSuffix(dir, "demo") {
-		t.Errorf("要带回档案目录，实际 %s", dir)
-	}
 }
 
 func TestLoadSpecWithoutFileSaysWhy(t *testing.T) {
-	withProfile(t, "demo", "")
-	_, _, err := LoadSpec("demo")
+	objs := withObjects(t, "demo", "")
+	_, err := LoadSpec(objs, "demo")
 	if err == nil || !strings.Contains(err.Error(), "verify.json") {
 		t.Fatalf("缺声明要指出去缺哪个文件，实际 %v", err)
 	}
@@ -52,13 +45,13 @@ func TestLoadSpecWithoutFileSaysWhy(t *testing.T) {
 }
 
 func TestLoadSpecRejectsBadSlugAndEmptyCollect(t *testing.T) {
-	withProfile(t, "demo", "")
-	if _, _, err := LoadSpec("../etc"); err == nil {
+	objs := withObjects(t, "demo", "")
+	if _, err := LoadSpec(objs, "../etc"); err == nil {
 		t.Error("slug 带路径分隔符要拒绝")
 	}
 
-	withProfile(t, "demo", `{"window":12}`)
-	if _, _, err := LoadSpec("demo"); err == nil || !strings.Contains(err.Error(), "collect") {
+	objs = withObjects(t, "demo", `{"window":12}`)
+	if _, err := LoadSpec(objs, "demo"); err == nil || !strings.Contains(err.Error(), "collect") {
 		t.Errorf("没取数入口要报出来，实际 %v", err)
 	}
 }

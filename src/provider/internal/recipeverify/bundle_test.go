@@ -2,11 +2,12 @@ package recipeverify
 
 import (
 	"archive/zip"
+	"bytes"
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/quanttide/qtcloud-data-provider/internal/store"
 )
 
 func sampleContract() RecipeContract {
@@ -21,11 +22,12 @@ func sampleContract() RecipeContract {
 }
 
 func TestPackageWritesRecipeAndDataset(t *testing.T) {
+	objs := store.NewFileObjects(t.TempDir())
 	now := time.Date(2026, 12, 9, 10, 52, 0, 0, time.UTC)
 	result := healthySeries()
 	judgments := JudgeAll([]string{"reachable", "fields"}, result)
 
-	bundle, err := Package(sampleContract(), result, judgments, now, t.TempDir())
+	bundle, err := Package(sampleContract(), result, judgments, now, objs)
 	if err != nil {
 		t.Fatalf("打包失败: %v", err)
 	}
@@ -33,11 +35,14 @@ func TestPackageWritesRecipeAndDataset(t *testing.T) {
 		t.Errorf("包名要带配方与时间，实际 %s", bundle.Name)
 	}
 
-	reader, err := zip.OpenReader(bundle.Path)
+	raw, err := objs.Get(bundle.Path)
+	if err != nil || len(raw) == 0 {
+		t.Fatalf("交付包没落进持久层: %v", err)
+	}
+	reader, err := zip.NewReader(bytes.NewReader(raw), int64(len(raw)))
 	if err != nil {
 		t.Fatalf("交付包不是合法 zip: %v", err)
 	}
-	defer reader.Close()
 	names := make([]string, 0, 3)
 	for _, file := range reader.File {
 		names = append(names, file.Name)
@@ -76,10 +81,10 @@ func TestPackageWritesRecipeAndDataset(t *testing.T) {
 }
 
 func TestBundleArtifactTypeFollowsVerdict(t *testing.T) {
+	objs := store.NewFileObjects(t.TempDir())
 	now := time.Date(2026, 12, 9, 10, 52, 0, 0, time.UTC)
-	dir := t.TempDir()
 
-	passing, err := Package(sampleContract(), healthySeries(), JudgeAll([]string{"reachable", "fields"}, healthySeries()), now, dir)
+	passing, err := Package(sampleContract(), healthySeries(), JudgeAll([]string{"reachable", "fields"}, healthySeries()), now, objs)
 	if err != nil {
 		t.Fatalf("打包失败: %v", err)
 	}
@@ -91,7 +96,7 @@ func TestBundleArtifactTypeFollowsVerdict(t *testing.T) {
 	blocked.Series = nil
 	blocked.Blocked = true
 	blocked.BlockedWhy = "取数入口返回 403"
-	failing, err := Package(sampleContract(), blocked, JudgeAll([]string{"reachable", "fields"}, blocked), now.Add(time.Hour), dir)
+	failing, err := Package(sampleContract(), blocked, JudgeAll([]string{"reachable", "fields"}, blocked), now.Add(time.Hour), objs)
 	if err != nil {
 		t.Fatalf("打包失败: %v", err)
 	}
@@ -104,18 +109,18 @@ func TestBundleArtifactTypeFollowsVerdict(t *testing.T) {
 }
 
 func TestRegisterVolumeKeepsExistingEntries(t *testing.T) {
-	dir := t.TempDir()
-	first := Volume{Name: "old", Path: "/data/old.zip", Size: 1, ReceivedAt: "2026-12-01 00:00:00", Status: "received", ArtifactType: ArtifactPreReview}
-	if err := RegisterVolume(dir, first); err != nil {
+	objs := store.NewFileObjects(t.TempDir())
+	first := Volume{Name: "old", Path: "delivery/old.zip", Size: 1, ReceivedAt: "2026-12-01 00:00:00", Status: "received", ArtifactType: ArtifactPreReview}
+	if err := RegisterVolume(objs, first); err != nil {
 		t.Fatalf("首次登记失败: %v", err)
 	}
 
-	second := Volume{Name: "new", Path: "/data/new.zip", Size: 2, ReceivedAt: "2026-12-09 10:52:00", Status: "received", ArtifactType: ArtifactFinalDelivery, Recipe: "market-management"}
-	if err := RegisterVolume(dir, second); err != nil {
+	second := Volume{Name: "new", Path: "delivery/new.zip", Size: 2, ReceivedAt: "2026-12-09 10:52:00", Status: "received", ArtifactType: ArtifactFinalDelivery, Recipe: "market-management"}
+	if err := RegisterVolume(objs, second); err != nil {
 		t.Fatalf("再次登记失败: %v", err)
 	}
 
-	raw, err := os.ReadFile(filepath.Join(dir, "registry.json"))
+	raw, err := objs.Get(registryKey)
 	if err != nil {
 		t.Fatalf("read registry: %v", err)
 	}
@@ -123,7 +128,7 @@ func TestRegisterVolumeKeepsExistingEntries(t *testing.T) {
 	if err := json.Unmarshal(raw, &entries); err != nil {
 		t.Fatalf("registry.json 应是 name → volume 的表: %v", err)
 	}
-	if len(entries) != 2 || entries["old"].Path != "/data/old.zip" {
+	if len(entries) != 2 || entries["old"].Path != "delivery/old.zip" {
 		t.Errorf("登记新卷不能冲掉旧卷，实际 %+v", entries)
 	}
 	if entries["new"].Recipe != "market-management" {
@@ -132,17 +137,17 @@ func TestRegisterVolumeKeepsExistingEntries(t *testing.T) {
 }
 
 func TestRegisterVolumeRefusesBrokenRegistry(t *testing.T) {
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "registry.json"), []byte("{not json"), 0o644); err != nil {
+	objs := store.NewFileObjects(t.TempDir())
+	if err := objs.Put(registryKey, []byte("{not json")); err != nil {
 		t.Fatal(err)
 	}
-	err := RegisterVolume(dir, Volume{Name: "x", Status: "received", ArtifactType: ArtifactPreReview})
+	err := RegisterVolume(objs, Volume{Name: "x", Status: "received", ArtifactType: ArtifactPreReview})
 	if err == nil {
 		t.Error("registry.json 读不懂时要报错，不能悄悄覆盖别人的台账")
 	}
 }
 
-func readZipJSON[T any](t *testing.T, reader *zip.ReadCloser, name string) T {
+func readZipJSON[T any](t *testing.T, reader *zip.Reader, name string) T {
 	t.Helper()
 	var zero T
 	for _, file := range reader.File {

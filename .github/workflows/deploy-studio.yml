@@ -6,11 +6,12 @@ on:
       - 'studio/*'
 
 env:
-  # 配方快照由 provider 从档案仓导出；档案正本在 profile-of-data-engineering
-  PROFILE_REPO: https://github.com/quanttide/quanttide-profile-of-data-engineering.git
-  QTCLOUD_DATA_PROFILE_DIR: ${{ github.workspace }}/profile-src
-  QTCLOUD_DATA_DELIVERY_DIR: ${{ github.workspace }}/profile-src
-  QTCLOUD_DATA_CATALOG_DIR: ${{ github.workspace }}/.quanttide/data/catalog
+  # 配方快照由 provider 从持久层导出：数据在 provider 自己的 OSS 桶里
+  # （qtcloud-import 灌入），不再拉档案仓。
+  QTCLOUD_DATA_STORE_DRIVER: oss
+  QTCLOUD_DATA_STORE_PATH: qtcloud-data-provider
+  QTCLOUD_OSS_ACCESS_KEY_ID: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+  QTCLOUD_OSS_ACCESS_KEY_SECRET: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
 
 jobs:
   build-and-deploy:
@@ -22,10 +23,6 @@ jobs:
         with:
           go-version: '1.24'
           cache-dependency-path: src/provider/go.sum
-
-      # 档案仓是配方正本，只读拉一份再导出
-      - name: Fetch profile
-        run: git clone --depth 1 "$PROFILE_REPO" profile-src
 
       - name: Export recipe snapshot
         working-directory: src/provider

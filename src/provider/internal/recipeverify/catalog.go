@@ -1,6 +1,6 @@
 package recipeverify
 
-// catalog 登记：把交付包写进 registry.json。
+// catalog 登记：把交付包写进持久层的 catalog/registry.json。
 //
 // 口径与 CLI（qtcloud-data catalog add）共用同一份 registry.json：键是 volume 名，值是 volume 记录。
 // 改字段时两边要一起改——Rust 侧在 src/cli 的 implementation/catalog.rs。
@@ -8,12 +8,13 @@ package recipeverify
 import (
 	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
 	"time"
 
-	"github.com/quanttide/qtcloud-data-provider/internal/config"
+	"github.com/quanttide/qtcloud-data-provider/internal/store"
 )
+
+// registryKey 是 catalog 登记表在持久层里的 key。
+const registryKey = "catalog/registry.json"
 
 // Volume 是 catalog 里的一条数据卷记录，字段与 registry.json 保持一致。
 type Volume struct {
@@ -28,34 +29,36 @@ type Volume struct {
 	Recipe       string `json:"recipe,omitempty"`
 }
 
-// CatalogDir 是 catalog 目录（QTCLOUD_DATA_CATALOG_DIR 的解析在 internal/config）。
-func CatalogDir() string {
-	return config.Load().CatalogDir
-}
-
 // RegisterVolume 把一个交付包登记成数据卷；已存在同名则覆盖。
-func RegisterVolume(catalogDir string, volume Volume) error {
-	if err := os.MkdirAll(catalogDir, 0o755); err != nil {
-		return fmt.Errorf("创建 catalog 目录失败: %w", err)
-	}
-	path := filepath.Join(catalogDir, "registry.json")
+func RegisterVolume(objs store.Objects, volume Volume) error {
 	entries := map[string]Volume{}
-	if raw, err := os.ReadFile(path); err == nil && len(raw) > 0 {
+	raw, err := objs.Get(registryKey)
+	if err != nil {
+		return fmt.Errorf("读 registry 失败: %w", err)
+	}
+	if len(raw) > 0 {
 		if err := json.Unmarshal(raw, &entries); err != nil {
 			return fmt.Errorf("registry.json 读不懂，拒绝覆盖: %w", err)
 		}
 	}
 	entries[volume.Name] = volume
 
-	raw, err := json.MarshalIndent(entries, "", "  ")
+	out, err := json.MarshalIndent(entries, "", "  ")
 	if err != nil {
 		return err
 	}
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, raw, 0o644); err != nil {
-		return fmt.Errorf("写入 registry 临时文件失败: %w", err)
+	return objs.Put(registryKey, out)
+}
+
+// loadRegistry 读 catalog 的登记表；读不到就当没有。
+func loadRegistry(objs store.Objects) map[string]Volume {
+	volumes := map[string]Volume{}
+	raw, err := objs.Get(registryKey)
+	if err != nil || len(raw) == 0 {
+		return volumes
 	}
-	return os.Rename(tmp, path)
+	_ = json.Unmarshal(raw, &volumes)
+	return volumes
 }
 
 // VolumeOf 用交付包造一条 catalog 记录：来源记成验证方与认领，配方绑在 recipe 上。

@@ -1,17 +1,20 @@
 package recipeverify
 
-// 读交付包：把已经落盘的包读回来，供 Studio 展示与人工校验。
+// 读交付包：把持久层里的包读回来，供 Studio 展示与人工校验。
 //
 // 只读，不改包内任何东西。列表按 manifest 的时间倒序，包名即 catalog 里的 volume 名。
 
 import (
 	"archive/zip"
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
-	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/quanttide/qtcloud-data-provider/internal/store"
 )
 
 // BundleSummary 是列表用的一条摘要。
@@ -26,7 +29,7 @@ type BundleSummary struct {
 	Size         int64  `json:"size"`
 }
 
-// BundleContent 是包内三份文件的原文：契约、数据、判定。
+// BundleContent 是包内三份文件的原文。
 type BundleContent struct {
 	Name     string          `json:"name"`
 	Recipe   json.RawMessage `json:"recipe"`
@@ -34,36 +37,47 @@ type BundleContent struct {
 	Manifest json.RawMessage `json:"manifest"`
 }
 
-// ListBundles 扫描交付目录，按生成时间倒序返回；目录不存在时返回空列表而不是报错。
-func ListBundles(deliveryDir, catalogDir string) ([]BundleSummary, error) {
-	entries, err := os.ReadDir(deliveryDir)
+// ListBundles 列出持久层里的交付包，按生成时间倒序返回；一个没有时返回空列表而不是报错。
+func ListBundles(objs store.Objects) ([]BundleSummary, error) {
+	keys, err := objs.List(deliveryPrefix)
 	if err != nil {
-		if os.IsNotExist(err) {
-			return []BundleSummary{}, nil
-		}
-		return nil, fmt.Errorf("读交付目录失败: %w", err)
+		return nil, fmt.Errorf("列出交付包失败: %w", err)
 	}
 
-	volumes := loadRegistry(catalogDir)
-	summaries := make([]BundleSummary, 0, len(entries))
-	// 先收档案里的定稿目录：同一配方有定稿时，它的历轮 zip 只是留档，不进列表
-	finalized := map[string]bool{}
-	for _, entry := range entries {
-		if !entry.IsDir() {
+	// 分拣两种形态：<包名>.zip 是每轮留档，delivery/<slug>/<文件> 是定稿目录
+	slugs := map[string]bool{}
+	zips := []string{}
+	for _, key := range keys {
+		rel := strings.TrimPrefix(key, deliveryPrefix)
+		if strings.HasSuffix(rel, ".zip") {
+			zips = append(zips, strings.TrimSuffix(rel, ".zip"))
 			continue
 		}
-		if summary, ok := summaryFromDir(deliveryDir, entry.Name(), volumes); ok {
-			summaries = append(summaries, summary)
-			finalized[summary.Recipe] = true
+		dir, base := store.SplitKey(rel)
+		if dir != "" && base == bundleManifestFile {
+			slugs[dir] = true
 		}
 	}
-	for _, entry := range entries {
-		// 两种形态都认：<包名>.zip 是每轮留档，<slug>/ 目录是档案里的定稿
-		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".zip") {
+	sortedSlugs := make([]string, 0, len(slugs))
+	for slug := range slugs {
+		sortedSlugs = append(sortedSlugs, slug)
+	}
+	sort.Strings(sortedSlugs)
+
+	volumes := loadRegistry(objs)
+	summaries := make([]BundleSummary, 0, len(sortedSlugs)+len(zips))
+	// 先收定稿目录：同一配方有定稿时，它的历轮 zip 只是留档，不进列表
+	finalized := map[string]bool{}
+	for _, slug := range sortedSlugs {
+		summary, ok := summaryFromDir(objs, slug, volumes)
+		if !ok {
 			continue
 		}
-		name := strings.TrimSuffix(entry.Name(), ".zip")
-		content, err := ReadBundle(deliveryDir, name)
+		summaries = append(summaries, summary)
+		finalized[summary.Recipe] = true
+	}
+	for _, name := range zips {
+		content, err := ReadBundle(objs, name)
 		if err != nil {
 			// 单个包坏了不该拖垮整张列表，跳过并继续
 			continue
@@ -77,20 +91,19 @@ func ListBundles(deliveryDir, catalogDir string) ([]BundleSummary, error) {
 			continue
 		}
 		if finalized[manifest.Recipe] {
-			// 这条配方已有定稿目录，zip 只是历史留档
+			// 这条配方已有定稿，zip 只是历史留档
 			continue
 		}
-		info, statErr := entry.Info()
 		summary := BundleSummary{
 			Name:        name,
 			Recipe:      manifest.Recipe,
 			GeneratedAt: manifest.GeneratedAt,
 			Progress:    manifest.Progress,
 			Count:       dataset.Count,
-			Path:        filepath.Join(deliveryDir, entry.Name()),
+			Path:        deliveryPrefix + name + ".zip",
 		}
-		if statErr == nil {
-			summary.Size = info.Size()
+		if size, err := objs.Stat(deliveryPrefix + name + ".zip"); err == nil {
+			summary.Size = size
 		}
 		if volume, ok := volumes[name]; ok {
 			summary.ArtifactType = volume.ArtifactType
@@ -105,9 +118,9 @@ func ListBundles(deliveryDir, catalogDir string) ([]BundleSummary, error) {
 	return summaries, nil
 }
 
-// summaryFromDir 把档案里的定稿目录读成一条摘要；目录里没 manifest 就不算。
-func summaryFromDir(deliveryDir, slug string, volumes map[string]Volume) (BundleSummary, bool) {
-	content, err := ReadBundle(deliveryDir, slug)
+// summaryFromDir 把定稿目录读成一条摘要；目录里没 manifest 就不算。
+func summaryFromDir(objs store.Objects, slug string, volumes map[string]Volume) (BundleSummary, bool) {
+	content, err := ReadBundle(objs, slug)
 	if err != nil {
 		return BundleSummary{}, false
 	}
@@ -129,7 +142,7 @@ func summaryFromDir(deliveryDir, slug string, volumes map[string]Volume) (Bundle
 		GeneratedAt: manifest.GeneratedAt,
 		Progress:    manifest.Progress,
 		Count:       dataset.Count,
-		Path:        filepath.Join(deliveryDir, slug),
+		Path:        deliveryPrefix + slug,
 	}
 	if volume, ok := volumes[name]; ok {
 		summary.ArtifactType = volume.ArtifactType
@@ -138,12 +151,10 @@ func summaryFromDir(deliveryDir, slug string, volumes map[string]Volume) (Bundle
 		summary.Recipe = slug
 	}
 	if summary.ArtifactType == "" {
-		// 档案目录里的定稿：判定全通过即交付，否则仍算预审
-		if strings.HasPrefix(manifest.Progress, "") {
-			summary.ArtifactType = ArtifactPreReview
-			if isAllPassed(manifest.Judgments) {
-				summary.ArtifactType = ArtifactFinalDelivery
-			}
+		// 定稿目录：判定全通过即交付，否则仍算预审
+		summary.ArtifactType = ArtifactPreReview
+		if isAllPassed(manifest.Judgments) {
+			summary.ArtifactType = ArtifactFinalDelivery
 		}
 	}
 	return summary, true
@@ -161,21 +172,26 @@ func isAllPassed(judgments []Judgment) bool {
 	return true
 }
 
-// ReadBundle 读一个包的三份原文；zip 与档案里的定稿目录都认。
-func ReadBundle(deliveryDir, name string) (BundleContent, error) {
+// ReadBundle 读一个包的三份原文；定稿目录与 zip 都认。
+func ReadBundle(objs store.Objects, name string) (BundleContent, error) {
 	name = strings.TrimSuffix(name, ".zip")
 	if name == "" || strings.ContainsAny(name, `/\`) {
 		return BundleContent{}, fmt.Errorf("非法的包名: %q", name)
 	}
-	if content, err := readBundleDir(deliveryDir, name); err == nil {
+	if content, err := readBundleDir(objs, name); err == nil {
 		return content, nil
 	}
-	path := filepath.Join(deliveryDir, name+".zip")
-	reader, err := zip.OpenReader(path)
+	raw, err := objs.Get(deliveryPrefix + name + ".zip")
+	if err != nil {
+		return BundleContent{}, err
+	}
+	if raw == nil {
+		return BundleContent{}, fmt.Errorf("打开交付包失败: %w", os.ErrNotExist)
+	}
+	reader, err := zip.NewReader(bytes.NewReader(raw), int64(len(raw)))
 	if err != nil {
 		return BundleContent{}, fmt.Errorf("打开交付包失败: %w", err)
 	}
-	defer reader.Close()
 
 	content := BundleContent{Name: name}
 	for _, file := range reader.File {
@@ -183,23 +199,18 @@ func ReadBundle(deliveryDir, name string) (BundleContent, error) {
 		if err != nil {
 			return BundleContent{}, err
 		}
-		raw := make([]byte, 0, file.UncompressedSize64)
-		buf := make([]byte, 32*1024)
-		for {
-			n, readErr := opened.Read(buf)
-			raw = append(raw, buf[:n]...)
-			if readErr != nil {
-				break
-			}
-		}
+		data, err := io.ReadAll(opened)
 		opened.Close()
+		if err != nil {
+			return BundleContent{}, err
+		}
 		switch file.Name {
 		case bundleContractFile:
-			content.Recipe = raw
+			content.Recipe = data
 		case bundleDatasetFile:
-			content.Dataset = raw
+			content.Dataset = data
 		case bundleManifestFile:
-			content.Manifest = raw
+			content.Manifest = data
 		}
 	}
 	if len(content.Dataset) == 0 || len(content.Manifest) == 0 {
@@ -208,9 +219,8 @@ func ReadBundle(deliveryDir, name string) (BundleContent, error) {
 	return content, nil
 }
 
-// readBundleDir 读档案里的定稿目录（contract.json / dataset.json / manifest.json）。
-func readBundleDir(deliveryDir, slug string) (BundleContent, error) {
-	dir := filepath.Join(deliveryDir, slug)
+// readBundleDir 读定稿目录（contract.json / dataset.json / manifest.json）。
+func readBundleDir(objs store.Objects, slug string) (BundleContent, error) {
 	content := BundleContent{Name: slug}
 	pairs := map[string]*json.RawMessage{
 		bundleContractFile: &content.Recipe,
@@ -218,21 +228,14 @@ func readBundleDir(deliveryDir, slug string) (BundleContent, error) {
 		bundleManifestFile: &content.Manifest,
 	}
 	for file, target := range pairs {
-		raw, err := os.ReadFile(filepath.Join(dir, file))
+		raw, err := objs.Get(deliveryPrefix + slug + "/" + file)
 		if err != nil {
 			return BundleContent{}, err
+		}
+		if raw == nil {
+			return BundleContent{}, fmt.Errorf("定稿目录缺 %s", file)
 		}
 		*target = raw
 	}
 	return content, nil
-}
-
-func loadRegistry(catalogDir string) map[string]Volume {
-	volumes := map[string]Volume{}
-	raw, err := os.ReadFile(filepath.Join(catalogDir, "registry.json"))
-	if err != nil {
-		return volumes
-	}
-	_ = json.Unmarshal(raw, &volumes)
-	return volumes
 }

@@ -12,13 +12,12 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # 配方清单的静态快照由 provider 导出，数据来自档案子模块
-  # 档案不在本仓：配方正本在 profile-of-data-engineering 仓，构建时拉一份过来读。
-  # 导出步骤在 src/provider 下执行，路径写绝对的。
-  PROFILE_REPO: https://github.com/quanttide/quanttide-profile-of-data-engineering.git
-  QTCLOUD_DATA_PROFILE_DIR: ${{ github.workspace }}/profile-src
-  QTCLOUD_DATA_DELIVERY_DIR: ${{ github.workspace }}/profile-src
-  QTCLOUD_DATA_CATALOG_DIR: ${{ github.workspace }}/.quanttide/data/catalog
+  # 配方清单的静态快照由 provider 从持久层导出：数据在 provider 自己的 OSS 桶里
+  # （qtcloud-import 灌入），构建时只读拉一份，不再拉档案仓。
+  QTCLOUD_DATA_STORE_DRIVER: oss
+  QTCLOUD_DATA_STORE_PATH: qtcloud-data-provider
+  QTCLOUD_OSS_ACCESS_KEY_ID: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+  QTCLOUD_OSS_ACCESS_KEY_SECRET: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
   OSS_BUCKET: qtcloud-data-lite
   OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
   CDN_DOMAIN: lite.data.cloud.quanttide.com
@@ -47,10 +46,6 @@ jobs:
       - name: Install
         working-directory: src/lite
         run: npm ci
-
-      # 档案仓是配方正本（配方、契约、蓝图、定稿数据都在里面），只读拉一份
-      - name: Fetch profile
-        run: git clone --depth 1 "$PROFILE_REPO" profile-src
 
       # 导出配方清单与交付包快照：没配 PROVIDER_URL 时页面读它，配了就读接口
       - name: Export recipe snapshot

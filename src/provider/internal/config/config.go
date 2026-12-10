@@ -36,7 +36,6 @@ type Config struct {
 
 	// 数据根目录与各子目录
 	DataRoot    string
-	ProfileDir  string
 	CatalogDir  string
 	DeliveryDir string
 	SpecDir     string
@@ -77,7 +76,6 @@ func Load() *Config {
 		DropboxAccessToken: appEnv("DROPBOX_ACCESS_TOKEN", ""),
 	}
 
-	cfg.ProfileDir = subDir(appEnv("PROFILE_DIR", ""), root, "profile", "data/profile")
 	cfg.CatalogDir = subDir(appEnv("CATALOG_DIR", ""), root, "catalog", ".quanttide/data/catalog")
 	cfg.DeliveryDir = subDir(appEnv("DELIVERY_DIR", ""), root, "delivery", ".quanttide/data/delivery")
 	// SpecDir 留空表示「按当前工作目录算」，由 internal/specstore 兜底
@@ -101,6 +99,12 @@ func subDir(value, root, name, fallback string) string {
 		return filepath.Join(root, name)
 	}
 	return fallback
+}
+
+// DataDir 是本地数据根：QTCLOUD_DATA_ROOT 优先，否则 .quanttide/data。
+// file 驱动的 store 与 Objects 都以它为根。
+func (c *Config) DataDir() string {
+	return c.fallbackDataDir()
 }
 
 func (c *Config) fallbackDataDir() string {
