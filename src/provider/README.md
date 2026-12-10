@@ -1,6 +1,6 @@
 # `qtcloud-provider`
 
-`qtcloud-provider` 是 Data Cloud 的 Go 后端服务。当前发布版 `v0.0.1` 仍是骨架；本地 `[Unreleased]` 已开始承接 CLI 生成的 Specification/Blueprint YAML，并提供最小可运行的 Pipeline API，供 Studio 浏览和演示。
+`qtcloud-provider` 是量潮数据云的 Go 后端服务：配方清单与交付包下发、配方验证、Pipeline 执行与传输。数据正本在它自己的 OSS 桶（`qtcloud-data-provider`）里，本服务不依赖任何外部资料仓。
 
 ## 当前能力
 
@@ -10,7 +10,7 @@
 - `POST /blueprints/{name}/runs`：执行一次带 `resource` 的 Blueprint pipeline。
 - `GET /process/jobs`：返回 Provider 侧执行记录。
 - `GET /process/jobs/{id}`：返回单条执行记录、输入输出和 step 详情。
-- `GET /recipes`：从档案目录列配方（契约、蓝图、交付包条数），lite 与 studio 的清单读它。
+- `GET /recipes`：从持久层列配方（契约、蓝图、交付包条数），lite 与 studio 的清单读它。
 - `GET /recipe-bundles`：交付包列表（配方、采集时间、条数、判定进度、artifact_type），Studio 的「配方数据」页读它。
 - `GET /recipe-bundles/{name}`：包内 `contract.json` / `dataset.json` / `manifest.json` 原文，供人工逐条校验。
 
@@ -18,32 +18,26 @@
 
 验证配方是量潮数据云（qtcloud-data）的活，不是人勾出来的（2026-12-09 定）。qtdata 只存证与公布：认领是企业侧动作，结论由跑过一遍的验证方用机器令牌写回。
 
-- 验收标准从 qtdata 的 `GET /content` 取（`recipes[].acceptance[].id`），代码里不写死标准文字与 id；契约新增了标准而验证方没实现，判「未实现」并写回 `passed:false`，不静默跳过。
-- **零依赖**：契约与取数入口都来自档案目录（`QTCLOUD_DATA_PROFILE_DIR/<slug>/contract.json`、`verify.json`），本服务不请求任何外部接口也能跑完一轮验证；认领与写回是对外对接，配了 `-provider` 才做。
-- **元工具边界**：本服务不内置任何一条配方的取数实现。取数入口与判定参数由档案目录 `<QTCLOUD_DATA_PROFILE_DIR>/<slug>/verify.json` 声明（`collect` 命令、`window` 窗口、`source` 来源串），按声明执行脚本、按参数判标准。加一条配方只改档案仓与货架，本服务零改动。
+- 验收标准从 qtdata 的 `GET /content` 取，代码里不写死标准文字与 id；新增而未实现的标准判「未实现」并写回 `passed:false`，不静默跳过。
+- **零依赖**：契约与取数入口都来自持久层，不请求任何外部接口也能跑完一轮验证；认领与写回是对外对接，配了 `-provider` 才做。
+- **元工具边界**：本服务不内置任何配方的取数实现，取数入口与判定参数由 `recipe/<slug>/verify.json` 声明；执行前把该目录铺到临时目录跑脚本，跑完即清。
 - 一轮验证做四件事：取契约 → 真跑一遍采集 → 打成交付包 → 逐条 `PUT /api/v1/qtdata/recipe-claims/{id}/acceptance`。
-- **交付单元是 Recipe + Dataset 成对**：一次验证打一个 zip（`<slug>-<UTC 时间>.zip`），内含 `contract.json`（契约原文，对方照着复核）、`dataset.json`（本次采到的记录）、`manifest.json`（每文件 sha256 与判定结论）。没通过也打包，同名不覆盖。
-- 交付包落两处：`<QTCLOUD_DATA_DELIVERY_DIR>/<slug>-<UTC>.zip` 留每轮历史，`<QTCLOUD_DATA_DELIVERY_DIR>/<slug>/` 放 `contract.json` / `dataset.json` / `manifest.json` 三份原文并覆盖上一轮。后者就是档案仓按配方 slug 收定稿的位置——把 `QTCLOUD_DATA_DELIVERY_DIR` 指到档案目录，交付即直接落库，不另存一套。
-- 交付包登记进 catalog 的 `registry.json`（`QTCLOUD_DATA_CATALOG_DIR` 或 `QTCLOUD_DATA_ROOT/catalog`），`recipe` 字段绑配方，`source` 记认领，`artifact_type` 五条全通过为 `final_delivery`、否则 `pre_review`。catalog 口径与 CLI 的 `catalog add --recipe` 共用，改字段两边一起改。
+- **交付单元是 Recipe + Dataset 成对**：一次验证打一个 zip，内含 `contract.json`、`dataset.json`、`manifest.json`；没通过也打包，同名不覆盖。
+- 交付包落持久层两处：`delivery/<slug>-<UTC>.zip` 留每轮历史，`delivery/<slug>/` 放三份原文作定稿，覆盖上一轮。
+- 交付包登记进 `catalog/registry.json`，`recipe` 绑配方，`artifact_type` 全通过为 `final_delivery` 否则 `pre_review`。
 - 判定不通过也写回，`evidence` 必填；被 WAF 安全验证页挡住（567）时记成「被挡」，与能力缺陷分开写。
 - 没有认领就不验：验证方不代造认领记录。
 
+配方以持久层 `recipe/` 下的目录为准，当前是 `cpi-monthly-index`。加配方不改本服务代码：把契约、蓝图、`verify.json` 与取数脚本放进一个目录，导入持久层即可。
+
 ```bash
 # 自检：只跑判定不写回
-QTDATA_PROVIDER=https://<qtdata 基址> go run ./cmd/qtcloud-verify -slug market-management -dry-run
+QTDATA_PROVIDER=https://<qtdata 基址> go run ./cmd/qtcloud-verify -slug cpi-monthly-index -dry-run
 
 # 正式跑：结论写回，退出码 0 全通过 / 1 有标准未通过（已写回）/ 2 跑批本身失败
-QTDATA_PROVIDER=https://<qtdata 基址> VERIFY_TOKEN=<机器令牌> go run ./cmd/qtcloud-verify -slug market-management
+QTDATA_PROVIDER=https://<qtdata 基址> VERIFY_TOKEN=<机器令牌> go run ./cmd/qtcloud-verify -slug cpi-monthly-index
 ```
 
-新增配方要加三处：`internal/recipeverify` 里登记采集器（`collectors`）、主题关键词（`keywordsBySlug`，接口型配方可留空）、以及该配方的判定集（`judgeSets`，同一个 id 在不同配方下读的字段不同）。
-
-现有配方：
-
-- `market-management`（麦肯锡营销案例采集）：网页抓取型，判定 id `reachable` / `url-intact` / `coverage` / `fields` / `no-body`。
-- `nbs-cpi-index`（国家统计局 CPI 月度指数采集）：接口取数型，走平台 `easyquery.htm?m=QueryData`（`dbcode=hgyd` 月度），判定 id `reachable` / `series-window` / `values-numeric` / `fields` / `provenance`。`series-window` 按末点往前数 12 个月查缺口，缺哪个月就点名哪个月；`provenance` 核「国家统计局 国家数据平台」的来源标注是否齐全。
-
-案例事实：国家数据平台的取数接口对非浏览器来源有 WAF 规则（`UrlACL`），常见回 403 且响应里带 Client IP 与 eventID。按要求这属于「被挡」，evidence 写明状态与原因，不混成数据缺陷。
 
 ## 文档
 
@@ -76,9 +70,12 @@ Pipeline 执行时，上一步输出文件会作为下一步输入文件。
 
 ## 持久化与路径边界
 
-job 记录走 `internal/store`，按驱动分发（配置集中在 `internal/config`）：
+数据分两层，都在 `internal/store`，按驱动分发（配置集中在 `internal/config`）：
 
-| 项 | 缺省 | 说明 |
+- 数据对象（配方、交付包、catalog）走 `Objects`：`oss` 驱动落桶 `qtcloud-data-provider`（生产），`file` 驱动落本地 `data/` 目录（开发，已 gitignore）。key 即路径：`recipe/<slug>/<文件>`、`delivery/<包名>.zip`、`delivery/<slug>/<文件>`（定稿）、`catalog/registry.json`。
+- job 记录走 `Store`，同样 `file` / `oss` 两驱动，配置项共用下表。
+
+| 项 | 缺省 | 含义 |
 |----|------|------|
 | `QTCLOUD_DATA_STORE_DRIVER` | `file` | `file` 写本地 JSON 文件；`oss` 写对象存储（生产 FC 用） |
 | `QTCLOUD_DATA_STORE_PATH` | `<catalog>/provider-jobs.json` | 含义随驱动变：`file` 是文件路径，`oss` 是桶名（规范 `<应用>-provider`） |
@@ -92,40 +89,35 @@ job 记录走 `internal/store`，按驱动分发（配置集中在 `internal/con
 - `QTCLOUD_DATA_SPEC_DIR`：Blueprint/Specification YAML 目录。
 - `QTCLOUD_DATA_ROOT`：默认数据根目录。
 - `QTCLOUD_DATA_PIPELINE_INPUT_DIR`：设置后，run API 的 `input_path` 必须位于该目录下。
-- `QTCLOUD_DATA_PIPELINE_WORK_ROOT`：设置后，run API 的 `work_dir` 必须位于该目录下；未传 `work_dir` 时按 job id 在该目录下创建。该根目录不存在时 Provider 会自动创建。
+- `QTCLOUD_DATA_PIPELINE_WORK_ROOT`：设置后 `run` API 的 `work_dir` 必须位于该目录下，未传时按 job id 在其下创建；目录不存在会自动创建。
 - `QTCLOUD_DATA_PIPELINE_SCRIPT_DIR`：脚本资源必须位于该目录下；Provider 会解析真实路径，拒绝 symlink/junction 逃逸。
 
 ## 本地运行
 
-从仓库根目录进入 Provider：
-
-```powershell
+```bash
 cd src/provider
-$repoRoot = (Resolve-Path ..\..).Path
-$env:QTCLOUD_DATA_ADDR = ":8080"
-$env:QTCLOUD_DATA_SPEC_DIR = Join-Path $repoRoot "src\cli\.quanttide\data\spec"
-$env:QTCLOUD_DATA_ROOT = Join-Path $repoRoot "src\cli\.quanttide\data"
-$env:QTCLOUD_DATA_PIPELINE_WORK_ROOT = Join-Path $repoRoot ".codex-run\provider-work"
-go run .\cmd\qtcloud-provider
+QTCLOUD_DATA_ADDR=:8080 go run ./cmd/qtcloud-provider
+```
+
+本地默认 `file` 驱动，数据对象在 `data/`、job 记录在 `<catalog>/provider-jobs.json`。要读生产桶（如导出配方快照）时切 `oss` 驱动：
+
+```bash
+QTCLOUD_DATA_STORE_DRIVER=oss QTCLOUD_DATA_STORE_PATH=qtcloud-data-provider \
+QTCLOUD_OSS_ACCESS_KEY_ID=<AK> QTCLOUD_OSS_ACCESS_KEY_SECRET=<SK> \
+go run ./cmd/qtcloud-export -out /tmp/snap
 ```
 
 运行一次 Blueprint：
 
-```powershell
-$repoRoot = (Resolve-Path ..\..).Path
-$inputPath = Join-Path $repoRoot ".codex-run\demo-raw.csv"
-Invoke-RestMethod -Method Post `
-  -Uri "http://127.0.0.1:8080/blueprints/customer-chat/runs" `
-  -ContentType "application/json" `
-  -Body (@{
-    customer_id = "demo"
-    input_path = $inputPath
-  } | ConvertTo-Json)
+```bash
+curl -X POST http://127.0.0.1:8080/blueprints/customer-chat/runs \
+  -H 'Content-Type: application/json' \
+  -d '{"customer_id":"demo","input_path":"/path/to/demo-raw.csv"}'
 ```
 
 ## 验证
 
-```powershell
+```bash
 go test ./...
 go vet ./...
 ```
