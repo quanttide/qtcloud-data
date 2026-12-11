@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### 变更
+- 补完「数据根不再落 `.quanttide/`」（0.1.1-alpha.1 的遗留）：`CatalogDir` / `DeliveryDir` / `PipelinesDir` / `StorePath` 的兜底值与 `specstore` 的 SpecDir 兜底全部改指 `data/`，代码不再引用 `.quanttide/`。
+
 ## [0.1.1-alpha.1] - 2026-12-10
 
 ### 变更

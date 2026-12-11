@@ -99,7 +99,7 @@ func SpecDir() string {
 
 	wd, err := os.Getwd()
 	if err != nil {
-		return filepath.Join(".quanttide", "data", "spec")
+		return filepath.Join("data", "spec")
 	}
 	return defaultSpecDir(wd)
 }
@@ -187,11 +187,11 @@ type blueprintFile struct {
 }
 
 func defaultSpecDir(cwd string) string {
-	current := filepath.Join(cwd, ".quanttide", "data", "spec")
+	current := filepath.Join(cwd, "data", "spec")
 	candidates := []string{
 		current,
-		filepath.Clean(filepath.Join(cwd, "src", "cli", ".quanttide", "data", "spec")),
-		filepath.Clean(filepath.Join(cwd, "..", "cli", ".quanttide", "data", "spec")),
+		filepath.Clean(filepath.Join(cwd, "src", "cli", "data", "spec")),
+		filepath.Clean(filepath.Join(cwd, "..", "cli", "data", "spec")),
 	}
 
 	for _, candidate := range candidates {

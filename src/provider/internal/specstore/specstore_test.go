@@ -50,7 +50,7 @@ func TestLoadBlueprintsReadsLegacyAndSpecificationYAML(t *testing.T) {
 func TestDefaultSpecDirFindsCliOutputWhenRunningFromProviderDir(t *testing.T) {
 	root := t.TempDir()
 	providerDir := filepath.Join(root, "src", "provider")
-	cliSpecDir := filepath.Join(root, "src", "cli", ".quanttide", "data", "spec")
+	cliSpecDir := filepath.Join(root, "src", "cli", "data", "spec")
 	if err := os.MkdirAll(providerDir, 0o700); err != nil {
 		t.Fatalf("create provider dir: %v", err)
 	}

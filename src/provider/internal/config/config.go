@@ -17,6 +17,9 @@ import (
 const (
 	appPrefix = "QTCLOUD_DATA_"
 	ossPrefix = "QTCLOUD_OSS_"
+
+	// defaultDataRoot 是本地数据根的缺省值：业务数据只落这里，.quanttide/ 只放规则文件。
+	defaultDataRoot = "data"
 )
 
 // Config 是 provider 的全部可配项。
@@ -76,13 +79,13 @@ func Load() *Config {
 		DropboxAccessToken: appEnv("DROPBOX_ACCESS_TOKEN", ""),
 	}
 
-	cfg.CatalogDir = subDir(appEnv("CATALOG_DIR", ""), root, "catalog", ".quanttide/data/catalog")
-	cfg.DeliveryDir = subDir(appEnv("DELIVERY_DIR", ""), root, "delivery", ".quanttide/data/delivery")
+	cfg.CatalogDir = subDir(appEnv("CATALOG_DIR", ""), root, "catalog", filepath.Join(defaultDataRoot, "catalog"))
+	cfg.DeliveryDir = subDir(appEnv("DELIVERY_DIR", ""), root, "delivery", filepath.Join(defaultDataRoot, "delivery"))
 	// SpecDir 留空表示「按当前工作目录算」，由 internal/specstore 兜底
 	cfg.SpecDir = subDir(appEnv("SPEC_DIR", ""), root, "spec", "")
 
 	if cfg.PipelinesDir == "" {
-		cfg.PipelinesDir = filepath.Join(cfg.fallbackDataDir(), "pipelines")
+		cfg.PipelinesDir = filepath.Join(cfg.DataDir(), "pipelines")
 	}
 	if cfg.StorePath == "" && cfg.StoreDriver == "file" {
 		cfg.StorePath = filepath.Join(cfg.CatalogDir, "provider-jobs.json")
@@ -102,19 +105,12 @@ func subDir(value, root, name, fallback string) string {
 }
 
 // DataDir 是本地数据根：QTCLOUD_DATA_ROOT 优先，否则 provider 目录下的 data/。
-// 运行数据不进 .quanttide/（那是元数据与契约的地盘），也不入库（.gitignore 过滤）。
+// 业务数据不进 .quanttide/（那里只放规则文件），也不入库（.gitignore 过滤）。
 func (c *Config) DataDir() string {
 	if c.DataRoot != "" {
 		return c.DataRoot
 	}
-	return "data"
-}
-
-func (c *Config) fallbackDataDir() string {
-	if c.DataRoot != "" {
-		return c.DataRoot
-	}
-	return filepath.Join(".quanttide", "data")
+	return defaultDataRoot
 }
 
 func appEnv(name, def string) string {

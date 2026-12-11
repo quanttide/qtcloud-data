@@ -23,7 +23,7 @@ func TestLoadDefaults(t *testing.T) {
 	if cfg.StoreDriver != "file" {
 		t.Fatalf("StoreDriver = %q", cfg.StoreDriver)
 	}
-	if want := filepath.Join(".quanttide", "data", "catalog", "provider-jobs.json"); cfg.StorePath != want {
+	if want := filepath.Join("data", "catalog", "provider-jobs.json"); cfg.StorePath != want {
 		t.Fatalf("StorePath = %q, want %q", cfg.StorePath, want)
 	}
 	if cfg.StoreKey != "provider-jobs.json" {

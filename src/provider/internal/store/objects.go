@@ -39,7 +39,7 @@ type Objects interface {
 }
 
 // ObjectsFromEnv 按配置建持久层：驱动与桶名沿用 STORE_DRIVER / STORE_PATH，
-// file 驱动的根目录是本地数据根（QTCLOUD_DATA_ROOT 或 .quanttide/data）。
+// file 驱动的根目录是本地数据根（QTCLOUD_DATA_ROOT 或 provider 目录下的 data/）。
 func ObjectsFromEnv() (Objects, error) {
 	cfg := config.Load()
 	switch cfg.StoreDriver {
