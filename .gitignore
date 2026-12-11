@@ -10,11 +10,12 @@ __pycache__/
 
 target/
 .DS_Store
-# 运行时数据目录（测试/手动运行产物，不提交）
-.quanttide/
-
 # provider 本地持久层（file 驱动的数据根，不提交）
 src/provider/data/
+
+# CLI 本地数据根（默认 data/，运行数据不提交；.quanttide/ 只放规则文件，不过滤）
+src/cli/data/
+/data/
 
 # Node
 node_modules/
