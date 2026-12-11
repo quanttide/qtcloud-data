@@ -1,9 +1,10 @@
 # CHANGELOG
 
-
 ## [0.1.0-alpha.10] - 2026-12-11
 
-阶段晋级至 docs/v0.1.0-alpha.10
+### Changed
+- 用户文档中的默认路径示例随数据根迁移，由 `.quanttide/data` 更新为 `data/`。
+
 ## [0.1.0-alpha.9] - 2026-12-10
 
 ### Added
