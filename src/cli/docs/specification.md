@@ -19,7 +19,7 @@ kind: Specification
 metadata:
   name: sample
   generated_by: qtcloud-data-cli
-  source_path: .quanttide/data/spec/sample-blueprint.yaml
+  source_path: data/spec/sample-blueprint.yaml
 spec:
   manifest:
     raw:
@@ -71,8 +71,8 @@ CLI 读取端兼容两种格式：
 - 新格式：文件顶层是 Specification envelope，Blueprint 位于 `spec.blueprint`。
 
 ```bash
-qtcloud-data spec wrap .quanttide/data/spec/sample-blueprint.yaml
-qtcloud-data spec validate .quanttide/data/spec/sample-spec.yaml
+qtcloud-data spec wrap data/spec/sample-blueprint.yaml
+qtcloud-data spec validate data/spec/sample-spec.yaml
 ```
 
 Provider 对齐时优先读取 envelope 中的 `api_version`、`kind` 和 `spec.blueprint.pipeline`。
@@ -167,4 +167,4 @@ curl -X POST http://localhost:8080/blueprints/sample/runs \
   -d '{"customer_id":"demo","input_path":"D:/tmp/raw.csv","work_dir":"D:/tmp/qtcloud-run"}'
 ```
 
-执行结果会写入 Provider job store，可通过 `GET /process/jobs` 查看列表，通过 `GET /process/jobs/{id}` 查看单条详情。Pipeline 某一步失败时，job 会保留已完成步骤和失败步骤的输入、输出、资源与状态。Provider 服务启动时默认从 catalog 下的 `provider-jobs.json` 加载历史记录，路径优先级为 `QTCLOUD_DATA_STORE_PATH` -> `QTCLOUD_DATA_CATALOG_DIR/provider-jobs.json` -> `QTCLOUD_DATA_ROOT/catalog/provider-jobs.json` -> `.quanttide/data/catalog/provider-jobs.json`。后续版本再补更多状态类型、日志预览和真实云端传输闭环。
+执行结果会写入 Provider job store，可通过 `GET /process/jobs` 查看列表，通过 `GET /process/jobs/{id}` 查看单条详情。Pipeline 某一步失败时，job 会保留已完成步骤和失败步骤的输入、输出、资源与状态。Provider 服务启动时默认从 catalog 下的 `provider-jobs.json` 加载历史记录，路径优先级为 `QTCLOUD_DATA_STORE_PATH` -> `QTCLOUD_DATA_CATALOG_DIR/provider-jobs.json` -> `QTCLOUD_DATA_ROOT/catalog/provider-jobs.json` -> `data/catalog/provider-jobs.json`。后续版本再补更多状态类型、日志预览和真实云端传输闭环。

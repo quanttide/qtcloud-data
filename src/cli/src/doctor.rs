@@ -19,7 +19,7 @@ pub struct DoctorArgs {
     #[arg(long)]
     pub json: bool,
 
-    /// 自动创建常用 .quanttide/data 目录
+    /// 自动创建常用 data 目录
     #[arg(long)]
     pub fix_dirs: bool,
 }
@@ -273,7 +273,7 @@ fn data_dirs() -> Vec<DataDir> {
 fn data_dirs_with(lookup: impl Fn(&str) -> Option<String>) -> Vec<DataDir> {
     let data_root = lookup("DATA_ROOT")
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(".quanttide/data"));
+        .unwrap_or_else(|| PathBuf::from(crate::util::DEFAULT_DATA_ROOT));
 
     vec![
         DataDir {
@@ -433,7 +433,7 @@ mod tests {
 
     #[test]
     fn data_dir_uses_env_override_when_present() {
-        let dir = data_dir_with("BLUEPRINT_DIR", ".quanttide/data/blueprint", |name| {
+        let dir = data_dir_with("BLUEPRINT_DIR", "data/blueprint", |name| {
             if name == "BLUEPRINT_DIR" {
                 Some("custom/blueprints".to_string())
             } else {
@@ -447,10 +447,10 @@ mod tests {
 
     #[test]
     fn data_dir_uses_default_when_env_missing() {
-        let dir = data_dir_with("PIPELINE_DIR", ".quanttide/data/pipeline", |_| None);
+        let dir = data_dir_with("PIPELINE_DIR", "data/pipeline", |_| None);
 
         assert_eq!(dir.name, "PIPELINE_DIR");
-        assert_eq!(dir.path, PathBuf::from(".quanttide/data/pipeline"));
+        assert_eq!(dir.path, PathBuf::from("data/pipeline"));
     }
 
     #[test]

@@ -34,8 +34,7 @@ pub fn run(args: &PipelineArgs) -> Result<(), CliError> {
 }
 
 pub fn run_with_mode(args: &PipelineArgs, mode: OutputMode) -> Result<(), CliError> {
-    let dir =
-        std::env::var("PIPELINE_DIR").unwrap_or_else(|_| ".quanttide/data/pipeline".to_string());
+    let dir = crate::util::pipeline_dir();
 
     match &args.action {
         PipelineAction::List => cmd_list(&dir, mode),

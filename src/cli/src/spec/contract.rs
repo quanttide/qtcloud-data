@@ -25,12 +25,6 @@ pub enum ContractAction {
 
 const CONTRACT_EXTS: [&str; 4] = [".yaml", ".yml", ".cue", ".json"];
 
-fn contract_dir() -> PathBuf {
-    PathBuf::from(
-        std::env::var("CONTRACT_DIR").unwrap_or_else(|_| ".quanttide/data/contract".to_string()),
-    )
-}
-
 /// 以文件直读为主路径列出契约（cue 为可选增强，当前不依赖 cue）。
 fn contract_names(dir: &Path) -> Vec<String> {
     let mut names = Vec::new();
@@ -68,7 +62,7 @@ pub fn run(args: &ContractArgs) -> Result<(), CliError> {
 }
 
 pub fn run_with_mode(args: &ContractArgs, mode: OutputMode) -> Result<(), CliError> {
-    let dir = contract_dir();
+    let dir = PathBuf::from(crate::util::contract_dir());
     match &args.action {
         ContractAction::List => cmd_list_with_mode(&dir, mode),
         ContractAction::Show { name } => cmd_show_with_mode(&dir, name, mode),

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- 数据目录默认根从 `.quanttide/data` 改为 `data/`：业务数据不再落 `.quanttide/`（那里只放规则文件）。`DATA_ROOT` 与各专项环境变量语义不变；`blueprint` / `drd` / `spec` / `contract` / `pipeline` 的默认值现也随 `DATA_ROOT` 调整（原先只有 `catalog` 生效）。
+
 ## [0.3.2] - 2026-12-10
 
 ### Added

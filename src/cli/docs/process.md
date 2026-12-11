@@ -50,7 +50,7 @@ pipeline 单步输出为 `final.csv`。
 | 变量 | 默认值 | 用途 |
 |------|--------|------|
 | `PIPELINE` | `csv-standard` | 默认 pipeline 名称 |
-| `PIPELINE_DIR` | `.quanttide/data/pipeline` | 管道定义目录 |
+| `PIPELINE_DIR` | `data/pipeline` | 管道定义目录 |
 | `WORKDIR` | 系统临时目录下的 `qtcloud-data` | 流程执行工作目录 |
 | `QTDATA_CLI` | `qtcloud-data` | 自身命令路径（transfer 委派逃生舱） |
-| `CATALOG_DIR` | `.quanttide/data/catalog` | 记录与登记目录 |
+| `CATALOG_DIR` | `data/catalog` | 记录与登记目录 |

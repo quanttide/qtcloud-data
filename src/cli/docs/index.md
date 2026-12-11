@@ -132,7 +132,7 @@ fn show(name: &str) -> Result<(), CliError> {
 
 - `registry::Registry<T>`：JSON 注册表读写（open/get/entries/len/is_empty/insert/remove/save），
   **原子写盘**（临时文件 + rename，避免半写损坏）
-- `util::catalog_dir()`：路径解析优先级 `CATALOG_DIR` > `DATA_ROOT/catalog` > `.quanttide/data/catalog`
+- `util::catalog_dir()`：路径解析优先级 `CATALOG_DIR` > `DATA_ROOT/catalog` > `data/catalog`
 - `util::now_utc()`：UTC 时间格式化（RFC 3339）
 
 ## 测试
@@ -142,7 +142,7 @@ fn show(name: &str) -> Result<(), CliError> {
 
 ## 数据目录与命令的关系
 
-命令的产物落在 `.quanttide/data/` 下（可用 `DATA_ROOT` 覆盖），字段级格式见 [catalog.md](catalog.md)：
+命令的产物落在 `data/` 下（可用 `DATA_ROOT` 覆盖），字段级格式见 [catalog.md](catalog.md)：
 
 | 目录 | 产物 | 生产命令 | 消费命令 |
 |------|------|---------|---------|

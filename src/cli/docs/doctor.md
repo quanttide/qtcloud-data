@@ -10,7 +10,7 @@
 qtcloud-data doctor                 # 检查；存在失败项时退出码 1
 qtcloud-data doctor --no-fail       # 只输出报告，失败项不退出
 qtcloud-data doctor --json          # 机器可读 JSON 报告（CI/Studio 用）
-qtcloud-data doctor --fix-dirs      # 自动创建 .quanttide/data 目录结构
+qtcloud-data doctor --fix-dirs      # 自动创建 data 目录结构
 ```
 
 ## 检查项（checks_with_dirs）

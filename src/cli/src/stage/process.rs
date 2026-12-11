@@ -343,8 +343,7 @@ fn register_process_output(job_id: &str, result_path: &str) {
 }
 
 fn resolve_blueprint_pipeline(name: &str) -> Result<PipelineSpec, CliError> {
-    let dir =
-        std::env::var("BLUEPRINT_DIR").unwrap_or_else(|_| ".quanttide/data/blueprint".to_string());
+    let dir = crate::util::blueprint_dir();
 
     for ext in ["yaml", "yml", "json"] {
         let path = Path::new(&dir).join(format!("{name}.{ext}"));
@@ -660,7 +659,7 @@ mod tests {
             raw_path: "work/ABC-001/raw.csv".to_string(),
             output_path: "work/ABC-001/final.csv".to_string(),
             link_path: "work/ABC-001/share-link.txt".to_string(),
-            log_path: ".quanttide/data/catalog/jobs/job-1.log".to_string(),
+            log_path: "data/catalog/jobs/job-1.log".to_string(),
             started_at: "2026-07-30 10:00:00".to_string(),
             finished_at: "2026-07-30 10:01:00".to_string(),
         });
@@ -673,7 +672,7 @@ mod tests {
         assert_eq!(record.raw_path, "work/ABC-001/raw.csv");
         assert_eq!(record.output_path, "work/ABC-001/final.csv");
         assert_eq!(record.link_path, "work/ABC-001/share-link.txt");
-        assert_eq!(record.log_path, ".quanttide/data/catalog/jobs/job-1.log");
+        assert_eq!(record.log_path, "data/catalog/jobs/job-1.log");
         assert_eq!(record.status, "delivered");
     }
 
@@ -688,7 +687,7 @@ mod tests {
             raw_path: "work/ABC-002/raw.csv".to_string(),
             output_path: "work/ABC-002/final.csv".to_string(),
             link_path: "work/ABC-002/share-link.txt".to_string(),
-            log_path: ".quanttide/data/catalog/jobs/job-2.log".to_string(),
+            log_path: "data/catalog/jobs/job-2.log".to_string(),
             started_at: "2026-07-30 10:00:00".to_string(),
             finished_at: "2026-07-30 10:01:00".to_string(),
         });

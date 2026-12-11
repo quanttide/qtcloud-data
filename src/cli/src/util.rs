@@ -2,15 +2,22 @@
 
 use std::path::{Path, PathBuf};
 
-/// 解析 catalog 根目录：`CATALOG_DIR` > `DATA_ROOT/catalog` > `.quanttide/data/catalog`。
+/// 默认数据根目录：业务数据一律落这里，`.quanttide/` 只放规则文件。
+pub const DEFAULT_DATA_ROOT: &str = "data";
+
+/// 解析数据根目录：`DATA_ROOT` > `data`。
+pub fn data_root() -> PathBuf {
+    std::env::var("DATA_ROOT")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from(DEFAULT_DATA_ROOT))
+}
+
+/// 解析 catalog 根目录：`CATALOG_DIR` > `DATA_ROOT/catalog` > `data/catalog`。
 pub fn catalog_dir() -> PathBuf {
     if let Ok(dir) = std::env::var("CATALOG_DIR") {
         return PathBuf::from(dir);
     }
-    if let Ok(root) = std::env::var("DATA_ROOT") {
-        return PathBuf::from(root).join("catalog");
-    }
-    PathBuf::from(".quanttide/data/catalog")
+    data_root().join("catalog")
 }
 
 /// UTC 时间 `YYYY-MM-DD HH:MM:SS`，替换三份 chrono_now 拷贝。
@@ -83,8 +90,12 @@ mod tests {
 
     #[test]
     fn test_blueprint_dir_default() {
-        let dir = blueprint_dir();
-        assert_eq!(dir, ".quanttide/data/blueprint");
+        let _guard = ENV_LOCK.lock().unwrap();
+        unsafe {
+            std::env::remove_var("BLUEPRINT_DIR");
+            std::env::remove_var("DATA_ROOT");
+        }
+        assert_eq!(blueprint_dir(), "data/blueprint");
     }
 
     #[test]
@@ -92,13 +103,31 @@ mod tests {
         let _guard = ENV_LOCK.lock().unwrap();
         unsafe {
             std::env::remove_var("DRD_DIR");
+            std::env::remove_var("DATA_ROOT");
         }
-        assert_eq!(drd_dir(), ".quanttide/data/drd");
+        assert_eq!(drd_dir(), "data/drd");
     }
 
     #[test]
     fn test_spec_dir_default() {
-        assert_eq!(spec_dir(), ".quanttide/data/spec");
+        let _guard = ENV_LOCK.lock().unwrap();
+        unsafe {
+            std::env::remove_var("SPEC_DIR");
+            std::env::remove_var("DATA_ROOT");
+        }
+        assert_eq!(spec_dir(), "data/spec");
+    }
+
+    #[test]
+    fn test_contract_and_pipeline_dir_defaults() {
+        let _guard = ENV_LOCK.lock().unwrap();
+        unsafe {
+            std::env::remove_var("CONTRACT_DIR");
+            std::env::remove_var("PIPELINE_DIR");
+            std::env::remove_var("DATA_ROOT");
+        }
+        assert_eq!(contract_dir(), "data/contract");
+        assert_eq!(pipeline_dir(), "data/pipeline");
     }
 
     use crate::ENV_LOCK;
@@ -130,7 +159,7 @@ mod tests {
         unsafe {
             std::env::remove_var("DATA_ROOT");
         }
-        assert_eq!(catalog_dir(), PathBuf::from(".quanttide/data/catalog"));
+        assert_eq!(catalog_dir(), PathBuf::from("data/catalog"));
         std::fs::remove_dir_all(&root).ok();
     }
 
@@ -147,19 +176,35 @@ mod tests {
     }
 }
 
-/// Get the blueprint directory from env or default.
+/// Blueprint 目录：`BLUEPRINT_DIR` > `DATA_ROOT/blueprint` > `data/blueprint`。
 pub fn blueprint_dir() -> String {
-    std::env::var("BLUEPRINT_DIR").unwrap_or_else(|_| ".quanttide/data/blueprint".to_string())
+    sub_dir("BLUEPRINT_DIR", "blueprint")
 }
 
-/// Get the DRD directory (Data Requirements Document).
+/// DRD（Data Requirements Document）目录：`DRD_DIR` > `DATA_ROOT/drd` > `data/drd`。
 pub fn drd_dir() -> String {
-    std::env::var("DRD_DIR").unwrap_or_else(|_| ".quanttide/data/drd".to_string())
+    sub_dir("DRD_DIR", "drd")
 }
 
-/// Get the Specification directory.
+/// Specification 目录：`SPEC_DIR` > `DATA_ROOT/spec` > `data/spec`。
 pub fn spec_dir() -> String {
-    std::env::var("SPEC_DIR").unwrap_or_else(|_| ".quanttide/data/spec".to_string())
+    sub_dir("SPEC_DIR", "spec")
+}
+
+/// 契约定义目录：`CONTRACT_DIR` > `DATA_ROOT/contract` > `data/contract`。
+pub fn contract_dir() -> String {
+    sub_dir("CONTRACT_DIR", "contract")
+}
+
+/// 管道定义目录：`PIPELINE_DIR` > `DATA_ROOT/pipeline` > `data/pipeline`。
+pub fn pipeline_dir() -> String {
+    sub_dir("PIPELINE_DIR", "pipeline")
+}
+
+/// 单个子目录解析：专项环境变量 > 数据根下的同名子目录。
+fn sub_dir(env_name: &str, name: &str) -> String {
+    std::env::var(env_name)
+        .unwrap_or_else(|_| data_root().join(name).to_string_lossy().into_owned())
 }
 
 /// Resolve a user input to a .cue or .yaml file path.

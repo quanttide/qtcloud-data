@@ -72,21 +72,21 @@ qtcloud-data doctor --fix-dirs --json --no-fail
 qtcloud-data clarify from-chat ./context.md
 
 # 从需求文档生成规格书
-qtcloud-data design contract .quanttide/data/drd/context.md
-qtcloud-data design blueprint .quanttide/data/drd/context.md
+qtcloud-data design contract data/drd/context.md
+qtcloud-data design blueprint data/drd/context.md
 
 # 从规格书生成 Python 实现
-qtcloud-data implement .quanttide/data/spec/context-blueprint.yaml --lang python
+qtcloud-data implement data/spec/context-blueprint.yaml --lang python
 # 也支持 R / Stata / Matlab
-qtcloud-data implement .quanttide/data/spec/context-blueprint.yaml --lang r
+qtcloud-data implement data/spec/context-blueprint.yaml --lang r
 
 # 将旧 Blueprint YAML 包装成稳定 Specification envelope
-qtcloud-data spec wrap .quanttide/data/spec/context-blueprint.yaml
-qtcloud-data spec validate .quanttide/data/spec/context-spec.yaml
+qtcloud-data spec wrap data/spec/context-blueprint.yaml
+qtcloud-data spec validate data/spec/context-spec.yaml
 
 # 发送文件 → 生成分享链接
 qtcloud-data transfer send ./file.pdf
-qtcloud-data transfer send ./file.pdf --output .quanttide/data/catalog/share-link.txt
+qtcloud-data transfer send ./file.pdf --output data/catalog/share-link.txt
 
 # 接收文件 ← 共享链接
 qtcloud-data transfer receive "https://www.dropbox.com/s/xxx/file.pdf"
@@ -107,17 +107,17 @@ qtcloud-data process ABC "https://..." --blueprint csv-standardization
 
 ## DataOps 目录
 
-默认目录根是 `.quanttide/data`，也可以用 `DATA_ROOT` 调整。单个目录仍可用对应环境变量覆盖。
+默认目录根是 `data`，也可以用 `DATA_ROOT` 调整。单个目录仍可用对应环境变量覆盖。业务数据一律落 `data/`；`.quanttide/` 只放规则文件，代码不再往里写。
 
 | 用途 | 默认路径 | 环境变量 |
 |---|---|---|
-| 数据根目录 | `.quanttide/data` | `DATA_ROOT` |
-| 需求文档 | `.quanttide/data/drd` | `DRD_DIR` |
-| Specification | `.quanttide/data/spec` | `SPEC_DIR` |
-| Blueprint | `.quanttide/data/blueprint` | `BLUEPRINT_DIR` |
-| Contract | `.quanttide/data/contract` | `CONTRACT_DIR` |
-| Pipeline | `.quanttide/data/pipeline` | `PIPELINE_DIR` |
-| Catalog | `.quanttide/data/catalog` | `CATALOG_DIR` |
+| 数据根目录 | `data` | `DATA_ROOT` |
+| 需求文档 | `data/drd` | `DRD_DIR` |
+| Specification | `data/spec` | `SPEC_DIR` |
+| Blueprint | `data/blueprint` | `BLUEPRINT_DIR` |
+| Contract | `data/contract` | `CONTRACT_DIR` |
+| Pipeline | `data/pipeline` | `PIPELINE_DIR` |
+| Catalog | `data/catalog` | `CATALOG_DIR` |
 
 ## 文档
 
