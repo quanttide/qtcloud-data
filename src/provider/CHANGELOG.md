@@ -1,5 +1,29 @@
 # CHANGELOG
 
+
+## [0.1.1-alpha.2] - 2026-12-11
+
+## Added
+- 新增量潮数据云门户站点及小程序定位介绍页，首页按路线图改版，突出产品定位与核心能力
+- 用户文档新增 API 接口参考，以 CPI 配方为例，文档结构调整为以配方为中心，并上线 GitHub Pages 与 OSS/CDN 部署
+- 数据服务接入 API 网关 api.quanttide.com/qtdata
+- CORS 默认允许 studio 子域跨域访问
+
+## Changed
+- 数据目录默认根由 `.quanttide/data` 迁至 `data/`，本地持久层与业务数据统一存放，运行数据纳入忽略清单
+- 持久层数据迁移至自有 OSS，不再依赖档案目录读取
+- 文档补全文档写作约定并移入开发指南，配方页改为用户视角，精简重复叙述、补全入口网址
+- README 与持久层现状对齐，新增 CONTRIBUTING 与 AGENTS 说明
+- CHANGELOG 仅保留用户可见变更，移除部署链路与端点信息
+
+## Fixed
+- 修复 studio 部署 CDN 刷新域名错误，改指向 studio 子域
+- 修复入口 HTML 缓存策略，改为 no-cache 并对产物使用短缓存，解决发版后白屏问题
+- 修复接口参考文档失效锚点
+
+## Removed
+- 移除 qtcloud-devops skill
+- 删除 qtcloud-import 迁移命令及相关引用
 ## [Unreleased]
 
 ### 变更
