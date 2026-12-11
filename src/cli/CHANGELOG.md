@@ -1,5 +1,29 @@
 # CHANGELOG
 
+
+## [0.3.3] - 2026-12-11
+
+## Added
+- 新增数据云门户站点及小程序定位介绍页
+- 新增接口参考文档，并补充文档写作约定
+- provider 接入 API 网关 api.quanttide.com/qtdata
+- 新增 CONTRIBUTING、AGENTS 等贡献指南
+
+## Changed
+- CLI 数据目录默认根由 .quanttide/data 迁移至 data/
+- 文档改为以配方为中心组织，页面路径保留目录层级
+- 首页按路线图改版，定位句突出结果，四块能力常驻首屏
+- 文档部署切换至 OSS 桶与 docs 子域 CDN，站点标题调整为产品文档
+
+## Fixed
+- 修复 deploy-studio 固定文件名长缓存导致发版后白屏
+- 修正 deploy-studio 的 CDN 刷新域名为 studio 子域
+- 修复接口参考文档中的失效锚点
+
+## Removed
+- 移除 qtcloud-devops skill
+- 删除 qtcloud-import 迁移命令及相关引用
+- 下线档案目录读取，业务数据不再写入 .quanttide/
 ## [Unreleased]
 
 ### Changed
