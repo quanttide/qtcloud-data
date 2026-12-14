@@ -5,6 +5,7 @@
 ## 当前能力
 
 - 读取 CLI 生成的 legacy Blueprint YAML 和 Specification envelope YAML。
+- `GET /healthz`：存活检查（免鉴权），FC 与 k8s 探活打这个路径。
 - `GET /blueprints`：返回 Blueprint 列表。
 - `GET /blueprints/{name}`：返回单个 Blueprint 详情。
 - `POST /blueprints/{name}/runs`：执行一次带 `resource` 的 Blueprint pipeline。

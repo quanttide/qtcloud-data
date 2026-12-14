@@ -22,6 +22,7 @@ func Router(s *store.Store, objs store.Objects) http.Handler {
 	mux.HandleFunc("GET /process/jobs", h.ListProcessJobs)
 	mux.HandleFunc("GET /process/jobs/{id}", h.GetProcessJob)
 	mux.HandleFunc("GET /version", h.Version)
+	mux.HandleFunc("GET /healthz", h.Healthz)
 
 	return withCORS(mux)
 }

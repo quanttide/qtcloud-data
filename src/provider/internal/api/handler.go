@@ -207,6 +207,13 @@ func (h *Handler) TransferReceive(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(200)
 }
 
+// GET /healthz — 存活检查（免鉴权）
+func (h *Handler) Healthz(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]string{"status": "ok"})
+}
+
 // GET /version — 版本信息
 func (h *Handler) Version(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(map[string]string{
